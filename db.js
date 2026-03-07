@@ -158,6 +158,32 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_purety_pageviews_date ON purety_pageviews(created_at);
 `);
 
+// ─── Ad Drafts (Google Ads RSA format) ──────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_ad_drafts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    campaign_name TEXT NOT NULL,
+    ad_group TEXT NOT NULL,
+    ad_type TEXT DEFAULT 'RESPONSIVE_SEARCH_AD',
+    headlines TEXT NOT NULL,
+    descriptions TEXT NOT NULL,
+    final_url TEXT NOT NULL,
+    path1 TEXT,
+    path2 TEXT,
+    sitelinks TEXT,
+    callouts TEXT,
+    keywords TEXT,
+    match_type TEXT DEFAULT 'PHRASE',
+    bid_strategy TEXT DEFAULT 'MAXIMIZE_CONVERSIONS',
+    daily_budget REAL,
+    target_locations TEXT,
+    status TEXT DEFAULT 'DRAFT' CHECK(status IN ('DRAFT','REVIEW','APPROVED','LIVE','PAUSED')),
+    notes TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+
 console.log('[purety-db] Database initialized at', DB_PATH);
 
 module.exports = db;

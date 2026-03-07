@@ -614,6 +614,97 @@ app.get('/api/stats', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ─── Ad Drafts API (Google Ads RSA format) ───────────────────
+app.get('/api/ads', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const ads = db.prepare('SELECT * FROM purety_ad_drafts ORDER BY created_at DESC').all();
+    res.json(ads.map(a => ({
+      ...a,
+      headlines: JSON.parse(a.headlines || '[]'),
+      descriptions: JSON.parse(a.descriptions || '[]'),
+      sitelinks: a.sitelinks ? JSON.parse(a.sitelinks) : null,
+      callouts: a.callouts ? JSON.parse(a.callouts) : null,
+      keywords: a.keywords ? JSON.parse(a.keywords) : null,
+    })));
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/ads/:id', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const ad = db.prepare('SELECT * FROM purety_ad_drafts WHERE id = ?').get(req.params.id);
+    if (!ad) return res.status(404).json({ error: 'Ad not found' });
+    ad.headlines = JSON.parse(ad.headlines || '[]');
+    ad.descriptions = JSON.parse(ad.descriptions || '[]');
+    if (ad.sitelinks) ad.sitelinks = JSON.parse(ad.sitelinks);
+    if (ad.callouts) ad.callouts = JSON.parse(ad.callouts);
+    if (ad.keywords) ad.keywords = JSON.parse(ad.keywords);
+    res.json(ad);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/ads', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const { campaign_name, ad_group, headlines, descriptions, final_url, path1, path2, sitelinks, callouts, keywords, match_type, bid_strategy, daily_budget, target_locations, notes } = req.body;
+    if (!campaign_name || !ad_group || !headlines || !descriptions || !final_url) return res.status(400).json({ error: 'Missing required fields' });
+    const result = db.prepare('INSERT INTO purety_ad_drafts (campaign_name, ad_group, headlines, descriptions, final_url, path1, path2, sitelinks, callouts, keywords, match_type, bid_strategy, daily_budget, target_locations, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+      campaign_name, ad_group, JSON.stringify(headlines), JSON.stringify(descriptions), final_url, path1 || null, path2 || null,
+      sitelinks ? JSON.stringify(sitelinks) : null, callouts ? JSON.stringify(callouts) : null, keywords ? JSON.stringify(keywords) : null,
+      match_type || 'PHRASE', bid_strategy || 'MAXIMIZE_CONVERSIONS', daily_budget || null, target_locations || null, notes || null
+    );
+    res.json({ ok: true, id: result.lastInsertRowid });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.put('/api/ads/:id', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const { campaign_name, ad_group, headlines, descriptions, final_url, path1, path2, sitelinks, callouts, keywords, match_type, bid_strategy, daily_budget, target_locations, status, notes } = req.body;
+    db.prepare('UPDATE purety_ad_drafts SET campaign_name=?, ad_group=?, headlines=?, descriptions=?, final_url=?, path1=?, path2=?, sitelinks=?, callouts=?, keywords=?, match_type=?, bid_strategy=?, daily_budget=?, target_locations=?, status=?, notes=?, updated_at=datetime("now") WHERE id=?').run(
+      campaign_name, ad_group, JSON.stringify(headlines), JSON.stringify(descriptions), final_url, path1 || null, path2 || null,
+      sitelinks ? JSON.stringify(sitelinks) : null, callouts ? JSON.stringify(callouts) : null, keywords ? JSON.stringify(keywords) : null,
+      match_type || 'PHRASE', bid_strategy || 'MAXIMIZE_CONVERSIONS', daily_budget || null, target_locations || null, status || 'DRAFT', notes || null, req.params.id
+    );
+    const ad = db.prepare('SELECT * FROM purety_ad_drafts WHERE id = ?').get(req.params.id);
+    if (!ad) return res.status(404).json({ error: 'Ad not found' });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.delete('/api/ads/:id', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const result = db.prepare('DELETE FROM purety_ad_drafts WHERE id = ?').run(req.params.id);
+    if (result.changes === 0) return res.status(404).json({ error: 'Ad not found' });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/ads/export/google', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const ads = db.prepare('SELECT * FROM purety_ad_drafts WHERE status IN (?, ?) ORDER BY campaign_name, ad_group').all('APPROVED', 'DRAFT');
+    const exported = ads.map(a => ({
+      campaign: { name: a.campaign_name, budget: a.daily_budget, bidStrategy: a.bid_strategy, targetLocations: a.target_locations },
+      adGroup: { name: a.ad_group, keywords: JSON.parse(a.keywords || '[]').map(k => ({ text: k, matchType: a.match_type })) },
+      ad: {
+        type: a.ad_type,
+        headlines: JSON.parse(a.headlines || '[]'),
+        descriptions: JSON.parse(a.descriptions || '[]'),
+        finalUrl: a.final_url,
+        path1: a.path1, path2: a.path2
+      },
+      extensions: {
+        sitelinks: a.sitelinks ? JSON.parse(a.sitelinks) : [],
+        callouts: a.callouts ? JSON.parse(a.callouts) : []
+      }
+    }));
+    res.json({ format: 'google_ads_api_v18', ads: exported, exportedAt: new Date().toISOString() });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ─── Dynamic Sitemap ─────────────────────────────────────────
 app.get('/sitemap.xml', (req, res) => {
   const products = db.prepare('SELECT id, name FROM purety_products').all();
