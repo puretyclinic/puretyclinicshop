@@ -1,7 +1,7 @@
 # Purety Clinic Server
 
 ## Overview
-A standalone Node.js/Express server for Purety Clinic — includes an e-commerce shop, product management, newsletter subscribers, FMT booking (disabled Mar 2026), contact forms, and an admin/analytics dashboard.
+A standalone Node.js/Express server for Purety Clinic — includes an e-commerce shop, product management, newsletter subscribers, FMT booking (disabled Mar 2026), contact forms, admin/analytics dashboard, and Google Ads API integration.
 
 ## Architecture
 
@@ -9,14 +9,16 @@ A standalone Node.js/Express server for Purety Clinic — includes an e-commerce
 - **Framework**: Express.js
 - **Database**: SQLite via better-sqlite3 (stored at `data/purety.db`)
 - **Email**: SendGrid (via `@sendgrid/mail`)
+- **Ads**: Google Ads API (via `google-ads-api`)
 - **Frontend**: Static HTML files in `public/`
 - **Port**: 5000
 
 ## Key Files
 
 - `server.js` — Main Express server, all routes and API endpoints
-- `db.js` — SQLite database initialization and schema
+- `db.js` — SQLite database initialization and schema (includes purety_ad_drafts table)
 - `email-sender.js` — SendGrid email wrapper
+- `google-ads.js` — Google Ads API client (test connection, list campaigns/ads, performance)
 - `ai.js` — AI integration helper
 - `public/` — Static HTML frontend pages
 - `emails/` — HTML email templates
@@ -31,6 +33,12 @@ A standalone Node.js/Express server for Purety Clinic — includes an e-commerce
 - `NOTIFY_EMAIL` — Notification recipient email
 - `CASHBOT_WEBHOOK` — Webhook URL for iMessage alerts via cash.bot
 - `DB_PATH` — Custom SQLite database path
+- `PAYPAL_BUSINESS` — PayPal business email for checkout (default: rebootbase@icloud.com)
+- `GOOGLE_ADS_CLIENT_ID` — Google Ads OAuth client ID
+- `GOOGLE_ADS_CLIENT_SECRET` — Google Ads OAuth client secret
+- `GOOGLE_ADS_DEVELOPER_TOKEN` — Google Ads developer token
+- `GOOGLE_ADS_REFRESH_TOKEN` — Google Ads OAuth refresh token
+- `GOOGLE_ADS_CUSTOMER_ID` — Google Ads customer ID (no dashes)
 
 ## API Endpoints
 
@@ -46,6 +54,27 @@ A standalone Node.js/Express server for Purety Clinic — includes an e-commerce
 - `POST /api/fmt-request` — FMT consultation (DISABLED Mar 2026)
 - `GET /api/subscribers` — Newsletter subscribers (admin)
 - `POST /api/subscribe` — Newsletter signup
+- `POST /api/orders` — Create checkout order
+- `POST /api/paypal-ipn` — PayPal IPN webhook
+- `GET/POST /api/ads` — Ad draft management (admin)
+- `GET/PUT/DELETE /api/ads/:id` — Individual ad draft CRUD (admin)
+- `GET /api/ads/export/google` — Export ads in Google Ads API v18 format (admin)
+- `GET /api/google-ads/test` — Test Google Ads API connection (admin)
+- `GET /api/google-ads/campaigns` — List live Google Ads campaigns (admin)
+- `GET /api/google-ads/ads` — List live ads (admin)
+- `GET /api/google-ads/performance` — Account performance metrics (admin)
+
+## Ad Campaigns (Drafts)
+
+6 Responsive Search Ad drafts seeded for Birch's priority products:
+1. **Purety - Children Health / Children Home Care Kit** — $25/day, flagship $320 kit
+2. **Purety - Children Health / Individual Children Remedies** — $20/day, $40 herbal tinctures
+3. **Purety - Diagnostic Testing / Food Sensitivity Test** — $30/day, $275 IgG4 panel
+4. **Purety - Diagnostic Testing / Complete Wellness Panel** — $20/day, $2,031 bundle
+5. **Purety - Brand / Purety Clinic Shop Brand** — $15/day, brand awareness
+6. **Purety - Supplements / Kids Vitamins** — $15/day, entry-level $20-30 products
+
+Total suggested daily budget: $125/day
 
 ## Workflow
 - **Start application**: `node server.js` on port 5000 (webview)

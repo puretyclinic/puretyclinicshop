@@ -11,6 +11,7 @@ const fetch = require('node-fetch');
 
 const db = require('./db');
 const emailSender = require('./email-sender');
+const googleAds = require('./google-ads');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -702,6 +703,40 @@ app.get('/api/ads/export/google', (req, res) => {
       }
     }));
     res.json({ format: 'google_ads_api_v18', ads: exported, exportedAt: new Date().toISOString() });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Google Ads API (live account) ───────────────────────────
+app.get('/api/google-ads/test', async (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const result = await googleAds.testConnection();
+    res.json(result);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/google-ads/campaigns', async (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const campaigns = await googleAds.listCampaigns();
+    res.json(campaigns);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/google-ads/ads', async (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const ads = await googleAds.listAds(req.query.campaign_id);
+    res.json(ads);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/google-ads/performance', async (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const days = parseInt(req.query.days) || 30;
+    const perf = await googleAds.getAccountPerformance(days);
+    res.json(perf || { error: 'No performance data' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
