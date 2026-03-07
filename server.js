@@ -516,10 +516,11 @@ app.post('/api/orders', (req, res) => {
     const itemList = JSON.parse(items);
     for (const item of itemList) {
       const r = db.prepare('INSERT INTO purety_orders (customer_id, product_id, quantity, total, status, notes) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(customer.id, item.id, item.qty, item.price * item.qty, 'pending_payment', promo ? `promo:${promo}` : null);
+        .run(customer.id, item.id, item.qty, item.price * item.qty, 'pending', promo ? `promo:${promo}` : null);
       orderIds.push(r.lastInsertRowid);
     }
-    res.json({ ok: true, orderIds, customerId: customer.id });
+    const paypalBusiness = process.env.PAYPAL_BUSINESS || 'rebootbase@icloud.com';
+    res.json({ ok: true, orderIds, customerId: customer.id, paypal_business: paypalBusiness });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

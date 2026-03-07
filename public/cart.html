@@ -493,7 +493,18 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
       if(data.ok){
         // Redirect to PayPal with item description
         var itemNames = cart.map(function(i){ return i.name + (i.qty > 1 ? ' x' + i.qty : ''); }).join(', ');
-        var url = 'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=rebootbase%40icloud.com&item_name=' + encodeURIComponent('Purety Clinic Shop — ' + itemNames) + '&amount=' + total.toFixed(2) + '&currency_code=USD&return=' + encodeURIComponent(window.location.origin + '/thank-you.html') + '&cancel_return=' + encodeURIComponent(window.location.origin + '/cart.html');
+        var ppBusiness = data.paypal_business || 'rebootbase%40icloud.com';
+        var notifyUrl = window.location.origin + '/api/paypal-ipn';
+        var url = 'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick'
+          + '&business=' + encodeURIComponent(ppBusiness)
+          + '&item_name=' + encodeURIComponent('Purety Clinic Shop — ' + itemNames)
+          + '&amount=' + total.toFixed(2)
+          + '&currency_code=USD'
+          + '&return=' + encodeURIComponent(window.location.origin + '/thank-you.html')
+          + '&cancel_return=' + encodeURIComponent(window.location.origin + '/cart.html')
+          + '&notify_url=' + encodeURIComponent(notifyUrl)
+          + '&no_shipping=0'
+          + '&shipping=' + shipping.toFixed(2);
         window.location.href = url;
       } else {
         errEl.textContent = 'Error saving order. Please try again.';
