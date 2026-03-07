@@ -13,7 +13,7 @@ const db = require('./db');
 const emailSender = require('./email-sender');
 
 const app = express();
-const PORT = process.env.PORT || 4242;
+const PORT = process.env.PORT || 5000;
 const ADMIN_PW = process.env.ADMIN_PW || 'BIRCH';
 
 // Webhook relay URL for iMessage alerts (cash.bot handles iMessage since it runs on macOS)
