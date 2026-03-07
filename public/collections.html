@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collections — Purety Clinic Shop</title>
+<link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.shopify.com">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Domine:wght@400;700&family=Inter:wght@400;500;600&family=Karla:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://purety.cash.bot/"},{"@type":"ListItem","position":2,"name":"Collections"}]}</script>
+<meta name="description" content="Browse diagnostic test kits, children's health remedies, supplements, and more by category. Doctor's Data stool tests, GI360, and doctor-formulated products from Purety Clinic.">
+<meta property="og:url" content="https://purety.cash.bot/collections.html">
+<meta property="og:title" content="Collections — Purety Clinic Shop">
+<meta property="og:description" content="Browse health products by category. Children's Health, Supplements, Vitamins, Skin Care, Gut Health, and more from Purety Clinic.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://puretyclinicshop.com/cdn/shop/files/logocolour.png?v=1665414764&width=1200">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="1024">
+<meta name="theme-color" content="#ab8c52">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Collections — Purety Clinic Shop">
+<meta name="twitter:description" content="Browse health products by category. Children's Health, Supplements, Vitamins, Skin Care, Gut Health, and more.">
+<link rel="canonical" href="https://purety.cash.bot/collections.html">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--gold:#ab8c52;--gold-light:#c4a86e;--gold-bg:#f5edd8;--cream:#faf8f4;--white:#fff;--text:#1a1a1a;--muted:#666;--light-text:#999;--border:#e5e0d8;--red-bg:#c45040}
+body{background:var(--white);color:var(--text);font-family:'Inter',sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--gold);text-decoration:none}
+img{max-width:100%;display:block}
+button{cursor:pointer;border:none;background:none;font-family:inherit}
+
+/* Announcement Bar */
+.announce-bar{background:var(--gold);color:var(--white);font-size:13px;font-family:'Karla',sans-serif;overflow:hidden;height:36px;display:flex;align-items:center;position:relative}
+.announce-track{display:flex;animation:marquee 20s linear infinite;white-space:nowrap}
+.announce-track span{padding:0 40px;display:inline-flex;align-items:center;gap:6px}
+.announce-track span::before{content:'';display:inline-block;width:4px;height:4px;background:rgba(255,255,255,.5);border-radius:50%}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* Header */
+.header{background:var(--white);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.header-logo{text-decoration:none;display:flex;flex-direction:column}
+.header-logo h1{font-size:17px;letter-spacing:2.5px;color:var(--gold);font-weight:700;font-family:'Domine',serif;line-height:1.2}
+.header-logo .tagline{font-size:11px;color:var(--light-text);font-weight:400;letter-spacing:.5px;margin-top:2px;font-family:'Karla',sans-serif}
+.nav{display:flex;align-items:center;gap:24px}
+.nav a{color:var(--text);font-size:14px;font-family:'Karla',sans-serif;letter-spacing:.3px;transition:color .2s}
+.nav a:hover{color:var(--gold)}
+.nav a.active{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+.nav-icons{display:flex;align-items:center;gap:16px;margin-left:12px}
+.nav-icons a{font-size:18px;color:var(--text);position:relative}
+.cart-count{position:absolute;top:-6px;right:-8px;background:var(--gold);color:var(--white);font-size:10px;font-weight:700;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.hamburger{display:none;flex-direction:column;gap:4px;padding:4px;cursor:pointer}
+.hamburger span{width:22px;height:2px;background:var(--text);border-radius:1px;transition:all .3s}
+
+/* Page Header (replaces old gradient hero) */
+.page-header{background:var(--cream);border-bottom:1px solid var(--border);padding:48px 24px;text-align:center}
+.page-header h2{font-size:clamp(24px,4vw,36px);font-family:'Domine',serif;font-weight:700;color:var(--text);margin-bottom:8px}
+.page-header p{font-size:15px;color:var(--muted);max-width:600px;margin:0 auto;font-family:'Karla',sans-serif;line-height:1.7}
+
+/* Collections Grid */
+.collections{max-width:1000px;margin:0 auto;padding:32px 20px 60px}
+.collection-card{display:flex;flex-direction:column;background:var(--white);border:1px solid var(--border);overflow:hidden;margin-bottom:20px;transition:transform .2s,box-shadow .2s;cursor:pointer;text-decoration:none;color:inherit}
+.collection-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.collection-banner{padding:32px 24px;position:relative;min-height:120px;display:flex;flex-direction:column;justify-content:center}
+.collection-banner h3{font-size:22px;font-family:'Domine',serif;font-weight:700;color:var(--text);margin-bottom:6px}
+.collection-banner p{font-size:14px;color:var(--muted);line-height:1.5;max-width:500px;font-family:'Karla',sans-serif}
+.collection-count{display:inline-block;background:var(--gold-bg);color:var(--gold);font-size:11px;font-family:'Karla',sans-serif;letter-spacing:1px;text-transform:uppercase;padding:4px 12px;border-radius:20px;font-weight:600;width:fit-content;margin-top:10px}
+.collection-preview{display:flex;gap:8px;padding:0 24px 20px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.collection-preview::-webkit-scrollbar{display:none}
+.preview-item{flex-shrink:0;width:100px;text-align:center}
+.preview-item img{width:100px;height:100px;object-fit:cover;background:var(--cream);border:1px solid var(--border)}
+.preview-item .placeholder-img{width:100px;height:100px;background:var(--cream);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:32px;color:#ccc}
+.preview-item span{display:block;font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px;font-family:'Karla',sans-serif}
+
+/* Featured badge */
+.featured .collection-banner{background:linear-gradient(to right,var(--cream),var(--white))}
+.featured .collection-banner::before{content:'Featured';position:absolute;top:16px;right:16px;background:var(--gold);color:var(--white);font-size:10px;font-family:'Karla',sans-serif;padding:3px 10px;letter-spacing:.5px;text-transform:uppercase}
+
+/* Newsletter */
+.newsletter{background:var(--gold-bg);padding:48px 24px;text-align:center}
+.newsletter h3{font-size:22px;font-family:'Domine',serif;color:var(--text);margin-bottom:8px}
+.newsletter p{font-size:14px;color:var(--muted);margin-bottom:20px;font-family:'Karla',sans-serif}
+.newsletter form{display:flex;gap:8px;max-width:400px;margin:0 auto}
+.newsletter input[type="email"]{flex:1;padding:12px 16px;border:1px solid var(--border);background:var(--white);font-size:14px;font-family:'Karla',sans-serif}
+.newsletter button{background:var(--gold);color:var(--white);padding:12px 24px;font-size:13px;font-family:'Karla',sans-serif;font-weight:600;letter-spacing:1px;text-transform:uppercase;transition:background .2s}
+.newsletter button:hover{background:#8a6f3e}
+
+/* Footer */
+.footer{background:var(--cream);border-top:1px solid var(--border);padding:48px 24px 32px;margin-top:auto}
+.footer-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:40px}
+.footer h4{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text);margin-bottom:16px;font-family:'Karla',sans-serif;font-weight:600}
+.footer a{display:block;color:var(--muted);font-size:13px;font-family:'Karla',sans-serif;margin-bottom:8px;transition:color .2s}
+.footer a:hover{color:var(--gold)}
+.footer .about-col p{font-size:13px;color:var(--muted);line-height:1.7;font-family:'Karla',sans-serif}
+.footer-bottom{max-width:1100px;margin:32px auto 0;padding-top:24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.footer-bottom p{font-size:12px;color:var(--light-text);font-family:'Karla',sans-serif}
+.footer .disclaimer{font-size:11px;color:var(--light-text);max-width:700px;margin:24px auto 0;text-align:center;line-height:1.6;font-family:'Karla',sans-serif}
+
+/* Cart Drawer */
+.cart-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;opacity:0;visibility:hidden;transition:all .3s}
+.cart-overlay.open{opacity:1;visibility:visible}
+.cart-drawer{position:fixed;top:0;right:-400px;width:380px;max-width:90vw;height:100vh;background:var(--white);z-index:201;transition:right .3s;display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,.1)}
+.cart-drawer.open{right:0}
+.cart-drawer-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.cart-drawer-header h3{font-size:16px;font-family:'Domine',serif;letter-spacing:1px}
+.cart-drawer-close{font-size:24px;color:var(--muted);cursor:pointer;background:none;border:none;line-height:1}
+.cart-drawer-items{flex:1;overflow-y:auto;padding:16px 24px}
+.cart-drawer-empty{text-align:center;padding:60px 20px;color:var(--muted);font-family:'Karla',sans-serif}
+.cart-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.cart-item img{width:64px;height:64px;object-fit:contain;background:var(--cream);border:1px solid var(--border)}
+.cart-item .info{flex:1}
+.cart-item .info .ci-name{font-size:13px;font-family:'Karla',sans-serif;margin-bottom:2px}
+.cart-item .info .ci-price{font-size:13px;color:var(--gold);font-weight:600}
+.cart-item .qty{display:flex;align-items:center;gap:8px;margin-top:6px}
+.cart-item .qty button{width:24px;height:24px;border:1px solid var(--border);background:var(--white);font-size:14px;display:flex;align-items:center;justify-content:center}
+.cart-item .qty span{font-size:13px;min-width:16px;text-align:center}
+.cart-item .remove{font-size:18px;color:var(--light-text);cursor:pointer;align-self:flex-start;margin-left:8px}
+.cart-drawer-footer{padding:20px 24px;border-top:1px solid var(--border)}
+.cart-drawer-footer .total{display:flex;justify-content:space-between;font-size:16px;font-weight:600;margin-bottom:16px;font-family:'Karla',sans-serif}
+.cart-drawer-footer .checkout-btn{display:block;width:100%;text-align:center;background:var(--gold);color:var(--white);padding:14px;font-size:14px;font-family:'Karla',sans-serif;font-weight:600;letter-spacing:1px;text-transform:uppercase;transition:background .2s}
+.cart-drawer-footer .checkout-btn:hover{background:#8a6f3e}
+
+/* Mobile Nav */
+.mobile-nav{display:none;position:fixed;inset:0;background:var(--white);z-index:150;flex-direction:column;padding:60px 24px 24px}
+.mobile-nav.open{display:flex}
+.mobile-nav a{font-size:20px;font-family:'Domine',serif;color:var(--text);padding:14px 0;border-bottom:1px solid var(--border)}
+.mobile-nav a.active{color:var(--gold)}
+.mobile-nav .close-nav{position:absolute;top:16px;right:20px;font-size:28px;color:var(--muted);cursor:pointer}
+
+/* Back to top */
+.back-to-top{position:fixed;bottom:24px;right:20px;width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--white);border:none;font-size:22px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+
+/* Responsive */
+@media(max-width:768px){
+  .header{padding:12px 16px}
+  .nav{display:none}
+  .hamburger{display:flex}
+  .page-header{padding:36px 16px}
+  .collections{padding:24px 16px 40px}
+  .footer-inner{grid-template-columns:1fr 1fr;gap:24px}
+}
+@media(max-width:480px){
+  .footer-inner{grid-template-columns:1fr}
+  .newsletter form{flex-direction:column}
+}
+@media(min-width:640px){
+  .collections{padding:40px 32px 80px}
+  .collection-banner{padding:36px 32px}
+  .collection-banner h3{font-size:26px}
+  .collection-preview{padding:0 32px 24px}
+  .preview-item{width:120px}
+  .preview-item img,.preview-item .placeholder-img{width:120px;height:120px}
+  .preview-item span{max-width:120px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<a href="#collections" class="skip-link" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:999;padding:8px 16px;background:var(--gold);color:var(--white);font-size:14px;text-decoration:none" onfocus="this.style.left='0';this.style.width='auto';this.style.height='auto'" onblur="this.style.left='-9999px';this.style.width='1px';this.style.height='1px'">Skip to collections</a>
+
+<!-- Announcement Bar -->
+<div class="announce-bar">
+  <div class="announce-track">
+    <span>Free Shipping on Orders $120+</span>
+    <span>Ships Fast from the U.S.</span>
+    <span>Doctor-Formulated &amp; Clinically Tested</span>
+    <span>Trusted by Families Nationwide</span>
+    <span>Free Shipping on Orders $120+</span>
+    <span>Ships Fast from the U.S.</span>
+    <span>Doctor-Formulated &amp; Clinically Tested</span>
+    <span>Trusted by Families Nationwide</span>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <a href="/" class="header-logo">
+    <h1>PURETY CLINIC SHOP</h1>
+    <span class="tagline">Dr. Jonathan &amp; Dena Birch &middot; Santa Barbara, California</span>
+  </a>
+  <nav class="nav">
+    <a href="/">Home</a>
+    <a href="/collections.html" class="active">Products</a>
+    <a href="/start-here.html">Start Here</a>
+    <a href="/about.html">About</a>
+    <div class="nav-icons">
+      <a href="#" id="searchToggle" title="Search">&#128269;</a>
+      <a href="#" id="cartToggle" title="Cart">&#128722;<span class="cart-count" id="cartCount">0</span></a>
+    </div>
+  </nav>
+  <div class="hamburger" id="hamburgerBtn">
+    <span></span><span></span><span></span>
+  </div>
+</header>
+
+<!-- Mobile Nav -->
+<div class="mobile-nav" id="mobileNav">
+  <span class="close-nav" id="closeMobileNav">&times;</span>
+  <a href="/">Home</a>
+  <a href="/collections.html" class="active">Products</a>
+  <a href="/start-here.html">Start Here</a>
+  <a href="/about.html">About</a>
+  <a href="/contact.html">Contact</a>
+  <a href="#" onclick="document.getElementById('mobileNav').classList.remove('open');openCart();return false;">Cart</a>
+</div>
+
+<!-- Page Header -->
+<div class="page-header">
+  <h2>Shop by Collection</h2>
+  <p>Diagnostic test kits, doctor-formulated supplements, and curated wellness products for practitioners and families.</p>
+</div>
+
+<!-- Collections -->
+<div class="collections" id="collections">
+  <div style="text-align:center;padding:60px 20px;color:var(--muted);font-size:16px;font-family:'Karla',sans-serif">Loading collections...</div>
+  <noscript><div style="text-align:center;padding:40px 20px;color:var(--muted);font-size:15px;font-family:'Karla',sans-serif">JavaScript is required to browse collections. Please enable JavaScript in your browser settings.</div></noscript>
+</div>
+
+<!-- Newsletter -->
+<div class="newsletter">
+  <h3>Stay Connected</h3>
+  <p>Get health tips, new product announcements, and exclusive offers from Dr. Birch.</p>
+  <form id="nlForm" onsubmit="return subscribeNL(event)">
+    <input type="email" id="nlEmail" placeholder="Enter your email" required>
+    <button type="submit" id="nlBtn">Subscribe</button>
+  </form>
+  <p id="nlMsg" style="display:none;margin-top:12px;font-size:13px;font-family:'Karla',sans-serif"></p>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="about-col">
+      <h4>Purety Clinic Shop</h4>
+      <p>Doctor-formulated supplements, children's remedies, and diagnostic testing curated by Dr. Jonathan &amp; Dena Birch from their clinical practice in Santa Barbara, California.</p>
+    </div>
+    <div>
+      <h4>Shop</h4>
+      <a href="/collections.html">All Products</a>
+      <a href="/collections.html?cat=Children%27s+Health">Children's Health</a>
+      <a href="/collections.html?cat=Vitamins">Vitamins &amp; Supplements</a>
+      <a href="/collections.html?cat=Skin+%26+Beauty">Skin Care</a>
+      <a href="/collections.html?cat=Testing+%26+Diagnostics">Test Kits</a>
+    </div>
+    <div>
+      <h4>Information</h4>
+      <a href="/start-here.html">Start Here</a>
+      <a href="/about.html">About Us</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/faq.html">FAQ</a>
+    </div>
+    <div>
+      <h4>Policies</h4>
+      <a href="/shipping.html">Shipping &amp; Returns</a>
+      <a href="/privacy.html">Privacy Policy</a>
+      <a href="/terms.html">Terms of Service</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>&copy; 2026 Purety Clinic Shop. All rights reserved.</p>
+    <p>Santa Barbara, California &middot; <a href="https://purety.com" target="_blank">purety.com</a></p>
+  </div>
+  <p class="disclaimer">These statements have not been evaluated by the Food and Drug Administration. Products are not intended to diagnose, treat, cure, or prevent any disease. Always consult with a qualified healthcare professional before starting any supplement regimen.</p>
+</footer>
+
+<!-- Back to Top -->
+<button class="back-to-top" id="backToTop" aria-label="Back to top">&uarr;</button>
+
+<!-- Cart Drawer -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-drawer-header">
+    <h3>Your Cart</h3>
+    <button class="cart-drawer-close" onclick="closeCart()">&times;</button>
+  </div>
+  <div class="cart-drawer-items" id="cartItems">
+    <div class="cart-drawer-empty">Your cart is empty</div>
+  </div>
+  <div class="cart-drawer-footer" id="cartFooter" style="display:none">
+    <div class="total"><span>Total</span><span id="cartTotal">$0.00</span></div>
+    <a href="/checkout.html" class="checkout-btn">Checkout</a>
+  </div>
+</div>
+
+<script>
+// ====== Cart ======
+function getCart() {
+  try { return JSON.parse(localStorage.getItem('purety_cart') || '[]'); } catch(e) { return []; }
+}
+function saveCart(cart) {
+  localStorage.setItem('purety_cart', JSON.stringify(cart));
+  updateCartCount();
+}
+function updateCartCount() {
+  var cart = getCart();
+  var count = cart.reduce(function(s, i) { return s + (i.qty || 1); }, 0);
+  var el = document.getElementById('cartCount');
+  if (el) el.textContent = count;
+}
+function esc(s) {
+  var d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+}
+function openCart() {
+  document.getElementById('cartOverlay').classList.add('open');
+  document.getElementById('cartDrawer').classList.add('open');
+  renderCart();
+}
+function closeCart() {
+  document.getElementById('cartOverlay').classList.remove('open');
+  document.getElementById('cartDrawer').classList.remove('open');
+}
+function renderCart() {
+  var cart = getCart();
+  var items = document.getElementById('cartItems');
+  var footer = document.getElementById('cartFooter');
+  if (!cart.length) {
+    items.innerHTML = '<div class="cart-drawer-empty">Your cart is empty</div>';
+    footer.style.display = 'none';
+    return;
+  }
+  footer.style.display = 'block';
+  var total = 0;
+  items.innerHTML = cart.map(function(item, i) {
+    total += (item.price || 0) * (item.qty || 1);
+    return '<div class="cart-item">' +
+      '<img src="'+(item.image||'')+'" alt="" onerror="this.style.background=\'var(--cream)\'">' +
+      '<div class="info">' +
+        '<div class="ci-name">'+esc(item.name)+'</div>' +
+        '<div class="ci-price">$'+Number(item.price).toFixed(2)+'</div>' +
+        '<div class="qty">' +
+          '<button onclick="changeQty('+i+',-1)">-</button>' +
+          '<span>'+(item.qty||1)+'</span>' +
+          '<button onclick="changeQty('+i+',1)">+</button>' +
+        '</div>' +
+      '</div>' +
+      '<span class="remove" onclick="removeItem('+i+')">&times;</span>' +
+    '</div>';
+  }).join('');
+  document.getElementById('cartTotal').textContent = '$' + total.toFixed(2);
+}
+function changeQty(i, d) {
+  var cart = getCart();
+  if (!cart[i]) return;
+  cart[i].qty = Math.max(1, (cart[i].qty || 1) + d);
+  saveCart(cart);
+  renderCart();
+}
+function removeItem(i) {
+  var cart = getCart();
+  cart.splice(i, 1);
+  saveCart(cart);
+  renderCart();
+}
+
+// ====== Cart Toggle ======
+document.getElementById('cartToggle').addEventListener('click', function(e) {
+  e.preventDefault();
+  openCart();
+});
+updateCartCount();
+
+// ====== Mobile Nav ======
+document.getElementById('hamburgerBtn').addEventListener('click', function() {
+  document.getElementById('mobileNav').classList.add('open');
+});
+document.getElementById('closeMobileNav').addEventListener('click', function() {
+  document.getElementById('mobileNav').classList.remove('open');
+});
+
+// ====== Back to Top ======
+var btt = document.getElementById('backToTop');
+window.addEventListener('scroll', function() {
+  if (window.scrollY > 600) { btt.style.opacity = '1'; btt.style.pointerEvents = 'auto'; }
+  else { btt.style.opacity = '0'; btt.style.pointerEvents = 'none'; }
+});
+btt.addEventListener('click', function() { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+// ====== Newsletter ======
+function subscribeNL(e) {
+  e.preventDefault();
+  var email = document.getElementById('nlEmail').value.trim();
+  if (!email) return false;
+  var btn = document.getElementById('nlBtn');
+  var msg = document.getElementById('nlMsg');
+  btn.disabled = true;
+  btn.textContent = 'Subscribing...';
+  fetch('/api/subscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email, source: 'collections_newsletter' })
+  }).then(function(r) { return r.json(); }).then(function() {
+    msg.style.display = 'block';
+    msg.style.color = '#3a8a2e';
+    msg.textContent = "You're in! Thank you for subscribing.";
+    document.getElementById('nlForm').style.display = 'none';
+  }).catch(function() {
+    msg.style.display = 'block';
+    msg.style.color = '#c44';
+    msg.textContent = 'Something went wrong. Please try again.';
+    btn.disabled = false;
+    btn.textContent = 'Subscribe';
+  });
+  return false;
+}
+
+// ====== Collections Loading ======
+(function() {
+  var categoryMeta = {
+    "Testing & Diagnostics": {
+      desc: "Doctor's Data diagnostic stool test kits \u2014 GI360, Comprehensive Stool Analysis, Culture PCR, and more. Order lab-certified tests online for practitioners and patients.",
+      featured: true
+    },
+    "Children's Health": {
+      desc: "Gentle, doctor-formulated remedies designed specifically for children. Our most proprietary line, crafted with care in Santa Barbara.",
+      featured: true
+    },
+    "Supplements": {
+      desc: "High-quality daily supplements to support overall health, energy, and wellness for the whole family."
+    },
+    "Vitamins": {
+      desc: "Essential vitamins in bioavailable forms your body can actually absorb. No fillers, no junk."
+    },
+    "Skin & Beauty": {
+      desc: "Clean skincare and beauty products with natural ingredients. No parabens, no synthetic fragrances."
+    },
+    "Gut Health": {
+      desc: "Probiotics, digestive enzymes, and gut-support formulas. Healthy gut, healthy life."
+    },
+    "Healthy Snacks": {
+      desc: "Organic, freeze-dried fruits and wholesome snacks. Perfect for kids and adults alike."
+    },
+    "Protein": {
+      desc: "Clean protein powders and supplements to fuel your active lifestyle."
+    },
+    "Heart Health": {
+      desc: "Supplements formulated to support cardiovascular health and healthy circulation."
+    },
+    "Stress & Adaptogens": {
+      desc: "Adaptogenic herbs and calming formulas to help your body manage stress naturally."
+    },
+    "Immune Support": {
+      desc: "Strengthen your body's natural defenses with targeted immune support supplements."
+    },
+    "Detox": {
+      desc: "Gentle detoxification support to help your body cleanse and reset."
+    }
+  };
+
+  var sortOrder = ["Testing & Diagnostics", "Children's Health", "Gut Health", "Supplements", "Vitamins", "Skin & Beauty", "Healthy Snacks", "Protein", "Heart Health", "Stress & Adaptogens", "Immune Support", "Detox"];
+
+  fetch('/api/products')
+    .then(function(r) { return r.json(); })
+    .then(function(products) {
+      var categories = {};
+      products.forEach(function(p) {
+        var cat = p.category || 'General';
+        if (!categories[cat]) categories[cat] = [];
+        categories[cat].push(p);
+      });
+
+      var sorted = Object.keys(categories).sort(function(a, b) {
+        var ai = sortOrder.indexOf(a);
+        var bi = sortOrder.indexOf(b);
+        if (ai === -1) ai = 999;
+        if (bi === -1) bi = 999;
+        return ai - bi;
+      });
+
+      var html = '';
+      sorted.forEach(function(cat) {
+        var items = categories[cat];
+        var meta = categoryMeta[cat] || { desc: items.length + ' products curated by Dr. Birch.' };
+        var isFeatured = meta.featured ? ' featured' : '';
+        var slug = encodeURIComponent(cat);
+
+        var previewHtml = '';
+        var previewItems = items.slice(0, 5);
+        previewItems.forEach(function(p) {
+          var img = (p.image_urls || '').split(',')[0];
+          if (img) {
+            previewHtml += '<div class="preview-item"><img src="' + img + '" alt="' + esc(p.name) + '" loading="lazy"><span>' + esc(p.name.substring(0, 20)) + '</span></div>';
+          } else {
+            previewHtml += '<div class="preview-item"><div class="placeholder-img">&#127807;</div><span>' + esc(p.name.substring(0, 20)) + '</span></div>';
+          }
+        });
+
+        html += '<a href="/?category=' + slug + '" class="collection-card' + isFeatured + '">'
+          + '<div class="collection-banner">'
+          + '<h3>' + esc(cat) + '</h3>'
+          + '<p>' + meta.desc + '</p>'
+          + '<span class="collection-count">' + items.length + ' Product' + (items.length !== 1 ? 's' : '') + '</span>'
+          + '</div>'
+          + '<div class="collection-preview">' + previewHtml + '</div>'
+          + '</a>';
+      });
+
+      document.getElementById('collections').innerHTML = html;
+    })
+    .catch(function() {
+      document.getElementById('collections').innerHTML = '<div style="text-align:center;padding:60px 20px;color:#c44;font-family:\'Karla\',sans-serif">Failed to load collections. <a href="/">Return to shop</a></div>';
+    });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Purety Clinic Shop",
+  "short_name": "Purety",
+  "description": "Doctor-formulated health supplements from Dr. Jonathan & Dena Birch in Santa Barbara, CA.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f9f7f4",
+  "theme_color": "#2d5016",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

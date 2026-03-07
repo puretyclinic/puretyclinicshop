@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PURETY — Progress Dashboard</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="robots" content="noindex,nofollow">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0a0a0a;
+    color: #e0e0e0;
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  .header {
+    text-align: center;
+    padding: 48px 20px 32px;
+    border-bottom: 1px solid rgba(0, 255, 65, 0.15);
+  }
+
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .header h1 span {
+    color: #00ff41;
+  }
+
+  .header p {
+    font-size: 0.85rem;
+    color: #888;
+    font-weight: 300;
+    letter-spacing: 1px;
+  }
+
+  .refresh-indicator {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 0.7rem;
+    color: #555;
+    letter-spacing: 1px;
+  }
+
+  .refresh-indicator .dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background: #00ff41;
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+    vertical-align: middle;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+
+  .timeline {
+    position: relative;
+    padding-left: 28px;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, #00ff41 0%, rgba(0, 255, 65, 0.1) 100%);
+  }
+
+  .update-card {
+    position: relative;
+    margin-bottom: 28px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 24px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .update-card:hover {
+    border-color: rgba(0, 255, 65, 0.2);
+    box-shadow: 0 4px 30px rgba(0, 255, 65, 0.05);
+  }
+
+  .update-card::before {
+    content: '';
+    position: absolute;
+    left: -28px;
+    top: 28px;
+    width: 10px;
+    height: 10px;
+    background: #0a0a0a;
+    border: 2px solid #00ff41;
+    border-radius: 50%;
+    z-index: 1;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #fff;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .status-pending {
+    background: rgba(255, 193, 7, 0.12);
+    color: #ffc107;
+    border: 1px solid rgba(255, 193, 7, 0.3);
+  }
+
+  .status-approved {
+    background: rgba(0, 255, 65, 0.1);
+    color: #00ff41;
+    border: 1px solid rgba(0, 255, 65, 0.3);
+  }
+
+  .status-changes_requested {
+    background: rgba(255, 59, 48, 0.1);
+    color: #ff3b30;
+    border: 1px solid rgba(255, 59, 48, 0.3);
+  }
+
+  .card-description {
+    font-size: 0.85rem;
+    color: #aaa;
+    margin-bottom: 16px;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  .card-image {
+    width: 100%;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #00ff41;
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    margin-bottom: 16px;
+    padding: 6px 14px;
+    background: rgba(0, 255, 65, 0.06);
+    border: 1px solid rgba(0, 255, 65, 0.15);
+    border-radius: 6px;
+    transition: background 0.2s ease;
+  }
+
+  .card-link:hover {
+    background: rgba(0, 255, 65, 0.12);
+  }
+
+  .card-date {
+    font-size: 0.7rem;
+    color: #555;
+    margin-bottom: 16px;
+    letter-spacing: 0.5px;
+  }
+
+  .card-feedback-existing {
+    font-size: 0.8rem;
+    color: #ccc;
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 3px solid #00ff41;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 16px;
+    font-weight: 300;
+  }
+
+  .card-feedback-existing .feedback-label {
+    font-size: 0.65rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+    text-transform: uppercase;
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-approve {
+    background: rgba(0, 255, 65, 0.12);
+    color: #00ff41;
+    border: 1px solid rgba(0, 255, 65, 0.3);
+  }
+
+  .btn-approve:hover:not(:disabled) {
+    background: rgba(0, 255, 65, 0.25);
+    box-shadow: 0 0 15px rgba(0, 255, 65, 0.15);
+  }
+
+  .btn-changes {
+    background: rgba(255, 59, 48, 0.08);
+    color: #ff6b6b;
+    border: 1px solid rgba(255, 59, 48, 0.25);
+  }
+
+  .btn-changes:hover:not(:disabled) {
+    background: rgba(255, 59, 48, 0.18);
+  }
+
+  .feedback-form {
+    display: none;
+    margin-top: 14px;
+    width: 100%;
+  }
+
+  .feedback-form.visible {
+    display: block;
+  }
+
+  .feedback-input {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: #e0e0e0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    resize: vertical;
+    min-height: 80px;
+    margin-bottom: 10px;
+    transition: border-color 0.2s ease;
+  }
+
+  .feedback-input:focus {
+    outline: none;
+    border-color: rgba(255, 59, 48, 0.5);
+  }
+
+  .feedback-input::placeholder {
+    color: #444;
+  }
+
+  .btn-submit-feedback {
+    background: rgba(255, 59, 48, 0.15);
+    color: #ff6b6b;
+    border: 1px solid rgba(255, 59, 48, 0.3);
+  }
+
+  .btn-submit-feedback:hover:not(:disabled) {
+    background: rgba(255, 59, 48, 0.25);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: #555;
+  }
+
+  .empty-state .empty-icon {
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    opacity: 0.3;
+  }
+
+  .empty-state p {
+    font-size: 0.9rem;
+    line-height: 1.8;
+    max-width: 440px;
+    margin: 0 auto;
+    font-weight: 300;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: #555;
+    font-size: 0.85rem;
+  }
+
+  .loading .spinner {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    border: 2px solid rgba(0, 255, 65, 0.15);
+    border-top-color: #00ff41;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 12px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .error-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #ff3b30;
+    font-size: 0.85rem;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    z-index: 1000;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+  }
+
+  .toast.visible {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .toast-success {
+    background: rgba(0, 255, 65, 0.15);
+    color: #00ff41;
+    border: 1px solid rgba(0, 255, 65, 0.3);
+  }
+
+  .toast-error {
+    background: rgba(255, 59, 48, 0.15);
+    color: #ff3b30;
+    border: 1px solid rgba(255, 59, 48, 0.3);
+  }
+
+  @media (max-width: 600px) {
+    .header { padding: 32px 16px 24px; }
+    .header h1 { font-size: 1.4rem; letter-spacing: 2px; }
+    .container { padding: 20px 12px 60px; }
+    .timeline { padding-left: 22px; }
+    .update-card { padding: 18px; }
+    .card-title { font-size: 1rem; min-width: 0; }
+    .card-actions { flex-direction: column; }
+    .btn { width: 100%; text-align: center; }
+    .toast { left: 16px; right: 16px; bottom: 16px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><span>PURETY</span> — Progress Dashboard</h1>
+  <p>Review and approve project milestones</p>
+  <div class="refresh-indicator"><span class="dot"></span>Live — auto-refreshes every 30s</div>
+</div>
+
+<div class="container">
+  <div id="feed"></div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  var feedEl = document.getElementById('feed');
+  var toastEl = document.getElementById('toast');
+  var refreshTimer = null;
+
+  function showToast(message, type) {
+    toastEl.className = 'toast toast-' + type;
+    toastEl.textContent = message;
+    toastEl.classList.add('visible');
+    setTimeout(function() { toastEl.classList.remove('visible'); }, 3000);
+  }
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '';
+    var d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var month = months[d.getMonth()];
+    var day = d.getDate();
+    var year = d.getFullYear();
+    var hours = d.getHours();
+    var minutes = d.getMinutes();
+    var ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    if (hours === 0) hours = 12;
+    var minStr = minutes < 10 ? '0' + minutes : '' + minutes;
+    return month + ' ' + day + ', ' + year + ' at ' + hours + ':' + minStr + ' ' + ampm;
+  }
+
+  function statusLabel(status) {
+    if (status === 'approved') return 'Approved';
+    if (status === 'changes_requested') return 'Changes Requested';
+    return 'Pending Review';
+  }
+
+  function renderLoading() {
+    feedEl.innerHTML = '<div class="loading"><div class="spinner"></div><div>Loading updates...</div></div>';
+  }
+
+  function renderEmpty() {
+    feedEl.innerHTML = '<div class="empty-state">' +
+      '<div class="empty-icon">&#9711;</div>' +
+      '<p>No updates yet — work is being tracked and updates will appear here.</p>' +
+      '</div>';
+  }
+
+  function renderError(msg) {
+    feedEl.innerHTML = '<div class="error-state">' +
+      '<p>Could not load updates: ' + escapeHtml(msg) + '</p>' +
+      '<p style="margin-top:12px;color:#555;font-size:0.75rem;">Will retry in 30 seconds</p>' +
+      '</div>';
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(str));
+    return div.innerHTML;
+  }
+
+  function renderUpdates(updates) {
+    if (!updates || updates.length === 0) {
+      renderEmpty();
+      return;
+    }
+
+    var html = '<div class="timeline">';
+
+    for (var i = 0; i < updates.length; i++) {
+      var u = updates[i];
+      var statusClass = 'status-' + (u.status || 'pending');
+
+      html += '<div class="update-card" data-id="' + u.id + '">';
+      html += '<div class="card-header">';
+      html += '<div class="card-title">' + escapeHtml(u.title) + '</div>';
+      html += '<span class="status-badge ' + statusClass + '">' + statusLabel(u.status) + '</span>';
+      html += '</div>';
+
+      html += '<div class="card-date">' + formatDate(u.created_at) + '</div>';
+
+      if (u.description) {
+        html += '<div class="card-description">' + escapeHtml(u.description) + '</div>';
+      }
+
+      if (u.image_url) {
+        html += '<img class="card-image" src="' + escapeHtml(u.image_url) + '" alt="' + escapeHtml(u.title) + '" loading="lazy" onerror="this.style.display=\'none\'">';
+      }
+
+      if (u.staging_link) {
+        html += '<a class="card-link" href="' + escapeHtml(u.staging_link) + '" target="_blank" rel="noopener">&#8599; View Staging Link</a>';
+      }
+
+      if (u.birch_feedback) {
+        html += '<div class="card-feedback-existing">';
+        html += '<div class="feedback-label">Your Feedback</div>';
+        html += escapeHtml(u.birch_feedback);
+        html += '</div>';
+      }
+
+      html += '<div class="card-actions">';
+      html += '<button class="btn btn-approve" onclick="handleApprove(' + u.id + ', this)">Approve</button>';
+      html += '<button class="btn btn-changes" onclick="toggleFeedback(' + u.id + ')">Request Changes</button>';
+      html += '</div>';
+
+      html += '<div class="feedback-form" id="feedback-form-' + u.id + '">';
+      html += '<textarea class="feedback-input" id="feedback-input-' + u.id + '" placeholder="Describe the changes you\'d like..."></textarea>';
+      html += '<button class="btn btn-submit-feedback" onclick="handleRequestChanges(' + u.id + ', this)">Submit Feedback</button>';
+      html += '</div>';
+
+      html += '</div>';
+    }
+
+    html += '</div>';
+    feedEl.innerHTML = html;
+  }
+
+  function loadUpdates() {
+    fetch('/api/updates')
+      .then(function(res) {
+        if (!res.ok) throw new Error('Server returned ' + res.status);
+        return res.json();
+      })
+      .then(function(data) {
+        var updates = Array.isArray(data) ? data : (data.updates || data.data || []);
+        renderUpdates(updates);
+      })
+      .catch(function(err) {
+        renderError(err.message);
+      });
+  }
+
+  window.toggleFeedback = function(id) {
+    var form = document.getElementById('feedback-form-' + id);
+    if (form) {
+      form.classList.toggle('visible');
+      if (form.classList.contains('visible')) {
+        var input = document.getElementById('feedback-input-' + id);
+        if (input) input.focus();
+      }
+    }
+  };
+
+  window.handleApprove = function(id, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    fetch('/api/updates/' + id + '/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'approved', feedback: '' })
+    })
+    .then(function(res) {
+      if (!res.ok) throw new Error('Server returned ' + res.status);
+      return res.json();
+    })
+    .then(function() {
+      showToast('Update approved', 'success');
+      loadUpdates();
+    })
+    .catch(function(err) {
+      showToast('Error: ' + err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = 'Approve';
+    });
+  };
+
+  window.handleRequestChanges = function(id, btn) {
+    var input = document.getElementById('feedback-input-' + id);
+    var feedback = input ? input.value.trim() : '';
+
+    if (!feedback) {
+      showToast('Please describe the changes you need', 'error');
+      if (input) input.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+
+    fetch('/api/updates/' + id + '/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'changes_requested', feedback: feedback })
+    })
+    .then(function(res) {
+      if (!res.ok) throw new Error('Server returned ' + res.status);
+      return res.json();
+    })
+    .then(function() {
+      showToast('Feedback sent', 'success');
+      loadUpdates();
+    })
+    .catch(function(err) {
+      showToast('Error: ' + err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = 'Submit Feedback';
+    });
+  };
+
+  // Initial load
+  renderLoading();
+  loadUpdates();
+
+  // Auto-refresh every 30 seconds
+  refreshTimer = setInterval(loadUpdates, 30000);
+})();
+</script>
+</body>
+</html>

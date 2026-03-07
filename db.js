@@ -1,0 +1,163 @@
+// ─── Purety Standalone Database ──────────────────────────────
+const Database = require('better-sqlite3');
+const path = require('path');
+
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'purety.db');
+const db = new Database(DB_PATH);
+
+// WAL mode for better concurrent reads
+db.pragma('journal_mode = WAL');
+db.pragma('busy_timeout = 5000');
+
+// ─── Settings table (API keys, config) ──────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
+// ─── Purety Updates (project progress tracking) ─────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_updates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT,
+    image_url TEXT,
+    staging_link TEXT,
+    status TEXT DEFAULT 'pending' CHECK(status IN ('pending','approved','changes_requested')),
+    birch_feedback TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
+// ─── Products ───────────────────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_products (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    description TEXT,
+    price REAL,
+    category TEXT,
+    image_urls TEXT,
+    stock_status TEXT DEFAULT 'in_stock' CHECK(stock_status IN ('in_stock','low_stock','out_of_stock')),
+    proprietary INTEGER DEFAULT 0,
+    source_url TEXT,
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS purety_customers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    email TEXT UNIQUE,
+    phone TEXT,
+    source TEXT,
+    first_purchase TEXT,
+    total_spent REAL DEFAULT 0,
+    notes TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS purety_orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id INTEGER,
+    product_id INTEGER,
+    quantity INTEGER DEFAULT 1,
+    total REAL,
+    status TEXT DEFAULT 'pending' CHECK(status IN ('pending','paid','shipped','delivered','refunded')),
+    notes TEXT,
+    created_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (customer_id) REFERENCES purety_customers(id),
+    FOREIGN KEY (product_id) REFERENCES purety_products(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS purety_inventory (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER UNIQUE,
+    current_stock INTEGER DEFAULT 0,
+    reorder_threshold INTEGER DEFAULT 10,
+    manufacturer_lead_days INTEGER DEFAULT 14,
+    last_restock TEXT,
+    notes TEXT,
+    FOREIGN KEY (product_id) REFERENCES purety_products(id)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_purety_products_category ON purety_products(category);
+  CREATE INDEX IF NOT EXISTS idx_purety_customers_email ON purety_customers(email);
+  CREATE INDEX IF NOT EXISTS idx_purety_orders_customer ON purety_orders(customer_id);
+  CREATE INDEX IF NOT EXISTS idx_purety_orders_product ON purety_orders(product_id);
+  CREATE INDEX IF NOT EXISTS idx_purety_inventory_product ON purety_inventory(product_id);
+`);
+
+// ─── Contact Form ───────────────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_contacts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    email TEXT NOT NULL,
+    subject TEXT,
+    message TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+
+// ─── FMT Consultation Requests ──────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_fmt_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT,
+    condition TEXT,
+    message TEXT,
+    followup_sent INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+
+// ─── Newsletter Subscribers ─────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_subscribers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    name TEXT,
+    source TEXT DEFAULT 'footer',
+    welcome_email_stage INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+
+// ─── Product Reviews ─────────────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    rating INTEGER NOT NULL CHECK(rating >= 1 AND rating <= 5),
+    comment TEXT,
+    verified INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (product_id) REFERENCES purety_products(id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_purety_reviews_product ON purety_reviews(product_id);
+`);
+
+// ─── Page Views (analytics) ──────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_pageviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    page TEXT NOT NULL,
+    referrer TEXT,
+    ua TEXT,
+    ip TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_purety_pageviews_page ON purety_pageviews(page);
+  CREATE INDEX IF NOT EXISTS idx_purety_pageviews_date ON purety_pageviews(created_at);
+`);
+
+console.log('[purety-db] Database initialized at', DB_PATH);
+
+module.exports = db;

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shipping & Returns — Purety Clinic Shop</title>
+<meta name="description" content="Shipping rates, delivery times, and return policy for Purety Clinic Shop orders.">
+<link rel="canonical" href="https://purety.cash.bot/shipping.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Domine:wght@400;700&family=Inter:wght@400;500;600&family=Karla:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--gold:#ab8c52;--gold-light:#c4a86e;--gold-bg:#f5edd8;--cream:#faf8f4;--white:#fff;--text:#1a1a1a;--muted:#666;--light-text:#999;--border:#e5e0d8;--red-bg:#c45040}
+body{background:var(--white);color:var(--text);font-family:'Inter',sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-decoration:none}
+img{max-width:100%;display:block}
+button{cursor:pointer;border:none;background:none;font-family:inherit}
+
+/* Announcement Bar */
+.announce-bar{background:var(--gold);color:var(--white);font-size:13px;font-family:'Karla',sans-serif;overflow:hidden;height:36px;display:flex;align-items:center;position:relative}
+.announce-track{display:flex;animation:marquee 20s linear infinite;white-space:nowrap}
+.announce-track span{padding:0 40px;display:inline-flex;align-items:center;gap:6px}
+.announce-track span::before{content:'';display:inline-block;width:4px;height:4px;background:rgba(255,255,255,.5);border-radius:50%}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* Header */
+.header{background:var(--white);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.header-logo{text-decoration:none;display:flex;flex-direction:column}
+.header-logo h1{font-size:17px;letter-spacing:2.5px;color:var(--gold);font-weight:700;font-family:'Domine',serif;line-height:1.2}
+.header-logo .tagline{font-size:11px;color:var(--light-text);font-weight:400;letter-spacing:.5px;margin-top:2px;font-family:'Karla',sans-serif}
+.nav{display:flex;align-items:center;gap:24px}
+.nav a{color:var(--text);font-size:14px;font-family:'Karla',sans-serif;letter-spacing:.3px;transition:color .2s}
+.nav a:hover{color:var(--gold)}
+.nav-icons{display:flex;align-items:center;gap:16px;margin-left:12px}
+.nav-icons a{font-size:18px;color:var(--text);position:relative}
+.cart-count{position:absolute;top:-6px;right:-8px;background:var(--gold);color:var(--white);font-size:10px;font-weight:700;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.hamburger{display:none;flex-direction:column;gap:4px;padding:4px;cursor:pointer}
+.hamburger span{width:22px;height:2px;background:var(--text);border-radius:1px;transition:all .3s}
+
+/* Page Hero */
+.page-hero{background:var(--cream);padding:48px 24px;text-align:center;border-bottom:1px solid var(--border)}
+.page-hero .shop-name{font-size:12px;letter-spacing:3px;color:var(--gold);font-family:'Karla',sans-serif;font-weight:500;margin-bottom:10px;text-transform:uppercase}
+.page-hero h2{font-size:clamp(24px,3.5vw,36px);font-family:'Domine',serif;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:10px}
+.page-hero p{font-size:15px;color:var(--muted);font-family:'Karla',sans-serif;max-width:520px;margin:0 auto}
+
+/* Content */
+.content{max-width:720px;margin:0 auto;padding:48px 24px 64px}
+.content h3{font-size:20px;color:var(--text);margin:36px 0 14px;padding-top:28px;border-top:1px solid var(--border);font-family:'Domine',serif;font-weight:700}
+.content h3:first-of-type{border-top:none;padding-top:0;margin-top:0}
+.content p{margin-bottom:14px;color:var(--muted);font-size:15px;font-family:'Karla',sans-serif;line-height:1.8}
+.content p a{color:var(--gold);border-bottom:1px solid transparent;transition:border-color .2s}
+.content p a:hover{border-bottom-color:var(--gold)}
+.content ul{margin:0 0 14px 24px;color:var(--muted);font-size:15px;font-family:'Karla',sans-serif;line-height:1.8}
+.content li{margin-bottom:6px}
+.content strong{color:var(--text)}
+.highlight{background:var(--cream);border:1px solid var(--border);padding:18px 20px;margin:20px 0;font-size:15px;font-family:'Karla',sans-serif;color:var(--muted);line-height:1.8}
+.highlight strong{color:var(--gold)}
+
+/* Buttons */
+.btn{display:inline-block;background:var(--gold);color:var(--white);padding:14px 36px;font-size:14px;font-family:'Karla',sans-serif;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;transition:background .2s}
+.btn:hover{background:#8a6f3e;color:var(--white)}
+
+/* Newsletter */
+.newsletter{background:var(--gold-bg);padding:48px 24px;text-align:center}
+.newsletter h3{font-size:22px;font-family:'Domine',serif;color:var(--text);margin-bottom:8px}
+.newsletter p{font-size:14px;color:var(--muted);margin-bottom:20px;font-family:'Karla',sans-serif}
+.newsletter form{display:flex;gap:8px;max-width:400px;margin:0 auto}
+.newsletter input[type="email"]{flex:1;padding:12px 16px;border:1px solid var(--border);background:var(--white);font-size:14px;font-family:'Karla',sans-serif}
+.newsletter button{background:var(--gold);color:var(--white);padding:12px 24px;font-size:13px;font-family:'Karla',sans-serif;font-weight:600;letter-spacing:1px;text-transform:uppercase;transition:background .2s}
+.newsletter button:hover{background:#8a6f3e}
+
+/* Footer */
+.footer{background:var(--cream);border-top:1px solid var(--border);padding:48px 24px 32px}
+.footer-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:40px}
+.footer h4{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text);margin-bottom:16px;font-family:'Karla',sans-serif;font-weight:600}
+.footer a{display:block;color:var(--muted);font-size:13px;font-family:'Karla',sans-serif;margin-bottom:8px;transition:color .2s}
+.footer a:hover{color:var(--gold)}
+.footer .about-col p{font-size:13px;color:var(--muted);line-height:1.7;font-family:'Karla',sans-serif}
+.footer-bottom{max-width:1100px;margin:32px auto 0;padding-top:24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.footer-bottom p{font-size:12px;color:var(--light-text);font-family:'Karla',sans-serif}
+.footer .disclaimer{font-size:11px;color:var(--light-text);max-width:700px;margin:24px auto 0;text-align:center;line-height:1.6;font-family:'Karla',sans-serif}
+
+/* Cart Drawer */
+.cart-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;opacity:0;visibility:hidden;transition:all .3s}
+.cart-overlay.open{opacity:1;visibility:visible}
+.cart-drawer{position:fixed;top:0;right:-400px;width:380px;max-width:90vw;height:100vh;background:var(--white);z-index:201;transition:right .3s;display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,.1)}
+.cart-drawer.open{right:0}
+.cart-drawer-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.cart-drawer-header h3{font-size:16px;font-family:'Domine',serif;letter-spacing:1px}
+.cart-drawer-close{font-size:24px;color:var(--muted);cursor:pointer;background:none;border:none;line-height:1}
+.cart-drawer-items{flex:1;overflow-y:auto;padding:16px 24px}
+.cart-drawer-empty{text-align:center;padding:60px 20px;color:var(--muted);font-family:'Karla',sans-serif}
+.cart-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.cart-item img{width:64px;height:64px;object-fit:contain;background:var(--cream);border:1px solid var(--border)}
+.cart-item .info{flex:1}
+.cart-item .info .ci-name{font-size:13px;font-family:'Karla',sans-serif;margin-bottom:2px}
+.cart-item .info .ci-price{font-size:13px;color:var(--gold);font-weight:600}
+.cart-item .qty{display:flex;align-items:center;gap:8px;margin-top:6px}
+.cart-item .qty button{width:24px;height:24px;border:1px solid var(--border);background:var(--white);font-size:14px;display:flex;align-items:center;justify-content:center}
+.cart-item .qty span{font-size:13px;min-width:16px;text-align:center}
+.cart-item .remove{font-size:18px;color:var(--light-text);cursor:pointer;align-self:flex-start;margin-left:8px}
+.cart-drawer-footer{padding:20px 24px;border-top:1px solid var(--border)}
+.cart-drawer-footer .total{display:flex;justify-content:space-between;font-size:16px;font-weight:600;margin-bottom:16px;font-family:'Karla',sans-serif}
+.cart-drawer-footer .checkout-btn{display:block;width:100%;text-align:center;background:var(--gold);color:var(--white);padding:14px;font-size:14px;font-family:'Karla',sans-serif;font-weight:600;letter-spacing:1px;text-transform:uppercase;transition:background .2s}
+.cart-drawer-footer .checkout-btn:hover{background:#8a6f3e}
+
+/* Mobile Nav */
+.mobile-nav{display:none;position:fixed;inset:0;background:var(--white);z-index:150;flex-direction:column;padding:60px 24px 24px}
+.mobile-nav.open{display:flex}
+.mobile-nav a{font-size:20px;font-family:'Domine',serif;color:var(--text);padding:14px 0;border-bottom:1px solid var(--border)}
+.mobile-nav .close-nav{position:absolute;top:16px;right:20px;font-size:28px;color:var(--muted);cursor:pointer}
+
+@media(max-width:768px){
+  .header{padding:12px 16px}
+  .nav{display:none}
+  .hamburger{display:flex}
+  .page-hero{padding:32px 16px}
+  .content{padding:32px 16px 48px}
+  .footer-inner{grid-template-columns:1fr 1fr;gap:24px}
+}
+@media(max-width:480px){
+  .footer-inner{grid-template-columns:1fr}
+  .newsletter form{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- Announcement Bar -->
+<div class="announce-bar">
+  <div class="announce-track">
+    <span>Free Shipping on Orders $120+</span>
+    <span>Ships Fast from the U.S.</span>
+    <span>Doctor-Formulated &amp; Clinically Tested</span>
+    <span>Trusted by Families Nationwide</span>
+    <span>Free Shipping on Orders $120+</span>
+    <span>Ships Fast from the U.S.</span>
+    <span>Doctor-Formulated &amp; Clinically Tested</span>
+    <span>Trusted by Families Nationwide</span>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <a href="/" class="header-logo">
+    <h1>PURETY CLINIC SHOP</h1>
+    <span class="tagline">Dr. Jonathan &amp; Dena Birch &middot; Santa Barbara, California</span>
+  </a>
+  <nav class="nav">
+    <a href="/">Home</a>
+    <a href="/collections.html">Products</a>
+    <a href="/start-here.html">Start Here</a>
+    <a href="/about.html">About</a>
+    <div class="nav-icons">
+      <a href="#" id="searchToggle" title="Search">&#128269;</a>
+      <a href="#" id="cartToggle" title="Cart">&#128722;<span class="cart-count" id="cartCount">0</span></a>
+    </div>
+  </nav>
+  <div class="hamburger" id="hamburgerBtn">
+    <span></span><span></span><span></span>
+  </div>
+</header>
+
+<!-- Mobile Nav -->
+<div class="mobile-nav" id="mobileNav">
+  <span class="close-nav" id="closeMobileNav">&times;</span>
+  <a href="/">Home</a>
+  <a href="/collections.html">Products</a>
+  <a href="/start-here.html">Start Here</a>
+  <a href="/about.html">About</a>
+  <a href="/contact.html">Contact</a>
+  <a href="#" onclick="document.getElementById('mobileNav').classList.remove('open');openCart();return false;">Cart</a>
+</div>
+
+<!-- Page Hero -->
+<section class="page-hero">
+  <div class="shop-name">Purety Clinic Shop</div>
+  <h2>Shipping &amp; Returns</h2>
+  <p>Everything you need to know about how we ship, delivery times, and our hassle-free return policy.</p>
+</section>
+
+<!-- Content -->
+<div class="content">
+
+  <h3>Shipping Rates</h3>
+  <div class="highlight">
+    <strong>Free shipping</strong> on all orders over <strong>$100</strong>. Orders under $100 ship for a flat rate of <strong>$8.95</strong>.
+  </div>
+
+  <h3>Processing &amp; Delivery</h3>
+  <p>Orders are processed within <strong>1-2 business days</strong>. Once shipped, delivery typically takes:</p>
+  <ul>
+    <li><strong>Standard (US):</strong> 5-7 business days</li>
+    <li><strong>Expedited (US):</strong> 2-3 business days (contact us for pricing)</li>
+  </ul>
+  <p>You'll receive a confirmation email with tracking information once your order ships.</p>
+
+  <h3>International Shipping</h3>
+  <p>We currently ship within the United States. For international orders, please <a href="/contact.html">contact us</a> and we'll do our best to accommodate your request.</p>
+
+  <h3>Returns &amp; Refunds</h3>
+  <p>Your satisfaction matters to us. If you're not completely happy with your purchase:</p>
+  <ul>
+    <li>Returns accepted within <strong>30 days</strong> of delivery</li>
+    <li>Items must be <strong>unopened and in original packaging</strong></li>
+    <li>Refunds processed within <strong>5-7 business days</strong> after we receive the return</li>
+    <li>Return shipping is the responsibility of the buyer</li>
+  </ul>
+  <p>To start a return, email us at <a href="mailto:info@purety.com">info@purety.com</a> or use the <a href="/contact.html">contact form</a>.</p>
+
+  <h3>Damaged or Incorrect Items</h3>
+  <p>If your order arrives damaged or you received the wrong item, contact us within <strong>48 hours</strong> of delivery. We'll send a replacement or issue a full refund at no additional cost.</p>
+
+  <h3>Questions?</h3>
+  <p>Reach out anytime via our <a href="/contact.html">contact page</a>. We're here to help.</p>
+
+</div>
+
+<!-- Newsletter -->
+<div class="newsletter">
+  <h3>Stay Connected</h3>
+  <p>Get health tips, new product announcements, and exclusive offers.</p>
+  <form id="nlForm" onsubmit="return subscribeNL(event)">
+    <input type="email" id="nlEmail" placeholder="Enter your email" required>
+    <button type="submit">Subscribe</button>
+  </form>
+  <p id="nlMsg" style="display:none;margin-top:12px;font-size:13px;font-family:'Karla',sans-serif"></p>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="about-col">
+      <h4>Purety Clinic Shop</h4>
+      <p>Doctor-formulated supplements, children's remedies, and diagnostic testing curated by Dr. Jonathan &amp; Dena Birch from their clinical practice in Santa Barbara, California.</p>
+    </div>
+    <div>
+      <h4>Shop</h4>
+      <a href="/collections.html">All Products</a>
+      <a href="/collections.html?cat=Children%27s+Health">Children's Health</a>
+      <a href="/collections.html?cat=Vitamins">Vitamins &amp; Supplements</a>
+      <a href="/collections.html?cat=Skin+%26+Beauty">Skin Care</a>
+      <a href="/collections.html?cat=Testing+%26+Diagnostics">Test Kits</a>
+    </div>
+    <div>
+      <h4>Information</h4>
+      <a href="/start-here.html">Start Here</a>
+      <a href="/about.html">About Us</a>
+      <a href="/contact.html">Contact</a>
+      <a href="/faq.html">FAQ</a>
+    </div>
+    <div>
+      <h4>Policies</h4>
+      <a href="/shipping.html">Shipping &amp; Returns</a>
+      <a href="/privacy.html">Privacy Policy</a>
+      <a href="/terms.html">Terms of Service</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>&copy; 2026 Purety Clinic Shop. All rights reserved.</p>
+    <p>Santa Barbara, California &middot; <a href="https://purety.com" target="_blank">purety.com</a></p>
+  </div>
+  <p class="disclaimer">These statements have not been evaluated by the Food and Drug Administration. Products are not intended to diagnose, treat, cure, or prevent any disease. Always consult with a qualified healthcare professional before starting any supplement regimen.</p>
+</footer>
+
+<!-- Cart Drawer -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-drawer-header">
+    <h3>Your Cart</h3>
+    <button class="cart-drawer-close" onclick="closeCart()">&times;</button>
+  </div>
+  <div class="cart-drawer-items" id="cartItems">
+    <div class="cart-drawer-empty">Your cart is empty</div>
+  </div>
+  <div class="cart-drawer-footer" id="cartFooter" style="display:none">
+    <div class="total"><span>Total</span><span id="cartTotal">$0.00</span></div>
+    <a href="/checkout.html" class="checkout-btn">Checkout</a>
+  </div>
+</div>
+
+<script>
+// ====== Cart ======
+function esc(s){
+  var d=document.createElement('div');d.textContent=s;return d.innerHTML;
+}
+function getCart() {
+  try { return JSON.parse(localStorage.getItem('purety_cart') || '[]'); } catch(e) { return []; }
+}
+function saveCart(cart) {
+  localStorage.setItem('purety_cart', JSON.stringify(cart));
+  updateCartCount();
+}
+function updateCartCount() {
+  var cart = getCart();
+  var count = cart.reduce(function(s, i) { return s + (i.qty || 1); }, 0);
+  var el = document.getElementById('cartCount');
+  if (el) el.textContent = count;
+}
+function openCart() {
+  document.getElementById('cartOverlay').classList.add('open');
+  document.getElementById('cartDrawer').classList.add('open');
+  renderCart();
+}
+function closeCart() {
+  document.getElementById('cartOverlay').classList.remove('open');
+  document.getElementById('cartDrawer').classList.remove('open');
+}
+function renderCart() {
+  var cart = getCart();
+  var items = document.getElementById('cartItems');
+  var footer = document.getElementById('cartFooter');
+  if (!cart.length) {
+    items.innerHTML = '<div class="cart-drawer-empty">Your cart is empty</div>';
+    footer.style.display = 'none';
+    return;
+  }
+  footer.style.display = 'block';
+  var total = 0;
+  items.innerHTML = cart.map(function(item, i) {
+    total += (item.price || 0) * (item.qty || 1);
+    return '<div class="cart-item">' +
+      '<img src="'+(item.image||'')+'" alt="" onerror="this.style.background=\'var(--cream)\'">' +
+      '<div class="info">' +
+        '<div class="ci-name">'+esc(item.name)+'</div>' +
+        '<div class="ci-price">$'+Number(item.price).toFixed(2)+'</div>' +
+        '<div class="qty">' +
+          '<button onclick="changeQty('+i+',-1)">-</button>' +
+          '<span>'+(item.qty||1)+'</span>' +
+          '<button onclick="changeQty('+i+',1)">+</button>' +
+        '</div>' +
+      '</div>' +
+      '<span class="remove" onclick="removeItem('+i+')">&times;</span>' +
+    '</div>';
+  }).join('');
+  document.getElementById('cartTotal').textContent = '$' + total.toFixed(2);
+}
+function changeQty(i, d) {
+  var cart = getCart();
+  if (!cart[i]) return;
+  cart[i].qty = Math.max(1, (cart[i].qty || 1) + d);
+  saveCart(cart);
+  renderCart();
+}
+function removeItem(i) {
+  var cart = getCart();
+  cart.splice(i, 1);
+  saveCart(cart);
+  renderCart();
+}
+document.getElementById('cartToggle').addEventListener('click', function(e) {
+  e.preventDefault();
+  openCart();
+});
+updateCartCount();
+
+// ====== Mobile Nav ======
+document.getElementById('hamburgerBtn').addEventListener('click', function() {
+  document.getElementById('mobileNav').classList.add('open');
+});
+document.getElementById('closeMobileNav').addEventListener('click', function() {
+  document.getElementById('mobileNav').classList.remove('open');
+});
+
+// ====== Newsletter ======
+function subscribeNL(e) {
+  e.preventDefault();
+  var email = document.getElementById('nlEmail').value.trim();
+  if (!email) return false;
+  var msg = document.getElementById('nlMsg');
+  fetch('/api/subscribe', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({email: email, source: 'shipping_newsletter'})
+  }).then(function(r) { return r.json(); }).then(function() {
+    msg.style.display = 'block';
+    msg.style.color = '#3a8a2e';
+    msg.textContent = "You're in! Thank you for subscribing.";
+    document.getElementById('nlForm').style.display = 'none';
+  }).catch(function() {
+    msg.style.display = 'block';
+    msg.style.color = '#c44';
+    msg.textContent = 'Something went wrong. Please try again.';
+  });
+  return false;
+}
+</script>
+</body>
+</html>

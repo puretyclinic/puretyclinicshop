@@ -1,0 +1,665 @@
+// ─── Purety Clinic Standalone Server ─────────────────────────
+// Shop, FMT booking, products, newsletter, updates dashboard
+// Runs independently from cash.bot — own DB, own process
+
+const express = require('express');
+const cors = require('cors');
+const compression = require('compression');
+const path = require('path');
+const fs = require('fs');
+const fetch = require('node-fetch');
+
+const db = require('./db');
+const emailSender = require('./email-sender');
+
+const app = express();
+const PORT = process.env.PORT || 4242;
+const ADMIN_PW = process.env.ADMIN_PW || 'BIRCH';
+
+// Webhook relay URL for iMessage alerts (cash.bot handles iMessage since it runs on macOS)
+const CASHBOT_WEBHOOK = process.env.CASHBOT_WEBHOOK || 'http://localhost:4141/api/purety/fmt-alert';
+
+// ─── Middleware ──────────────────────────────────────────────
+app.use(cors());
+app.use(compression());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// ─── MC2 Control: Pause/Resume ──────────────────────────────
+let _serverPaused = false;
+
+app.post('/api/control/pause', (req, res) => {
+  _serverPaused = true;
+  console.log('[CONTROL] Server PAUSED by MC2');
+  res.json({ paused: true });
+});
+
+app.post('/api/control/resume', (req, res) => {
+  _serverPaused = false;
+  console.log('[CONTROL] Server RESUMED by MC2');
+  res.json({ paused: false });
+});
+
+app.get('/api/control/status', (req, res) => {
+  res.json({ paused: _serverPaused, server: 'purety', uptime: Math.floor(process.uptime()) });
+});
+
+// Pause middleware — block mutating requests when paused
+app.use((req, res, next) => {
+  if (_serverPaused && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.path.startsWith('/api/control/')) {
+    return res.status(503).json({ error: 'SERVER_PAUSED', message: 'Purety server is paused by MC2' });
+  }
+  next();
+});
+
+// Security headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+// Request logging
+app.use((req, res, next) => {
+  if (req.path !== '/api/health') {
+    console.log(`[${new Date().toISOString().slice(11, 19)}] ${req.method} ${req.path}`);
+  }
+  next();
+});
+
+// ─── SSR product meta tags for SEO ──────────────────────────
+app.get('/product.html', (req, res) => {
+  try { db.prepare('INSERT INTO purety_pageviews (page, referrer, ua, ip) VALUES (?, ?, ?, ?)').run(req.originalUrl.split('#')[0], req.get('referer') || null, (req.get('user-agent') || '').substring(0, 200), req.ip); } catch(e) {}
+  const id = req.query.id;
+  if (!id) return res.sendFile(path.join(__dirname, 'public', 'product.html'));
+  try {
+    const product = db.prepare('SELECT name, description, price, image_urls, stock_status FROM purety_products WHERE id = ?').get(id);
+    if (!product) return res.sendFile(path.join(__dirname, 'public', 'product.html'));
+    let html = fs.readFileSync(path.join(__dirname, 'public', 'product.html'), 'utf8');
+    const name = (product.name || '').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const desc = ((product.description || '').substring(0, 160)).replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const img = (product.image_urls || '').split(',')[0] || '';
+    const price = parseFloat(product.price) || 0;
+    html = html.replace('<title>Product — Purety Clinic Shop</title>', `<title>${name} — Purety Clinic Shop</title>`);
+    const metaTags = `\n<link rel="canonical" href="https://purety.cash.bot/product.html?id=${id}">\n<meta name="description" content="${desc}">\n<meta property="og:title" content="${name} — Purety Clinic">\n<meta property="og:description" content="${desc}">\n<meta property="og:type" content="product">\n<meta property="og:url" content="https://purety.cash.bot/product.html?id=${id}">\n` + (img ? `<meta property="og:image" content="${img}">\n` : '') + `<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${name} — Purety Clinic">\n<meta name="twitter:description" content="${desc}">\n`;
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name || '',
+      description: (product.description || '').substring(0, 500),
+      url: `https://purety.cash.bot/product.html?id=${id}`,
+      brand: { '@type': 'Brand', name: (product.name || '').includes("Doctor's Data") ? "Doctor's Data" : (product.name || '').includes("US BioTek") ? "US BioTek Laboratories" : 'Purety Clinic' },
+      offers: {
+        '@type': 'Offer',
+        price: price.toFixed(2),
+        priceCurrency: 'USD',
+        availability: product.stock_status === 'out_of_stock' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+        seller: { '@type': 'Organization', name: 'Purety Clinic' }
+      }
+    };
+    if (img) jsonLd.image = img;
+    // Add aggregate review rating for Google rich results
+    try {
+      const rev = db.prepare('SELECT COUNT(*) as cnt, AVG(rating) as avg FROM purety_reviews WHERE product_id = ? AND rating > 0').get(id);
+      if (rev && rev.cnt > 0) {
+        jsonLd.aggregateRating = {
+          '@type': 'AggregateRating',
+          ratingValue: parseFloat(rev.avg).toFixed(1),
+          reviewCount: rev.cnt,
+          bestRating: '5',
+          worstRating: '1'
+        };
+      }
+    } catch(e) { /* non-blocking */ }
+    const ldScript = `\n<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n`;
+    html = html.replace('</title>', `</title>${metaTags}${ldScript}`);
+    // SSR main product image for SEO crawlers
+    if (img) {
+      html = html.replace('<img id="mainImage" src="" alt=""', `<img id="mainImage" src="${img}" alt="${name}"`);
+    }
+    res.send(html);
+  } catch (e) {
+    res.sendFile(path.join(__dirname, 'public', 'product.html'));
+  }
+});
+
+// ─── SSR collections meta tags for SEO ──────────────────────
+app.get('/collections.html', (req, res) => {
+  try { db.prepare('INSERT INTO purety_pageviews (page, referrer, ua, ip) VALUES (?, ?, ?, ?)').run(req.originalUrl.split('#')[0], req.get('referer') || null, (req.get('user-agent') || '').substring(0, 200), req.ip); } catch(e) {}
+  const cat = req.query.cat;
+  if (!cat) return res.sendFile(path.join(__dirname, 'public', 'collections.html'));
+  try {
+    const count = db.prepare('SELECT COUNT(*) as c FROM purety_products WHERE category = ?').get(cat);
+    if (!count || count.c === 0) return res.sendFile(path.join(__dirname, 'public', 'collections.html'));
+    let html = fs.readFileSync(path.join(__dirname, 'public', 'collections.html'), 'utf8');
+    const safeCat = cat.replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    html = html.replace('<title>Collections — Purety Clinic Shop</title>', `<title>${safeCat} — Purety Clinic Shop</title>`);
+    html = html.replace('<link rel="canonical" href="https://purety.cash.bot/collections.html">', '');
+    html = html.replace(/<meta name="description" content="Browse diagnostic[^"]*">/,'');
+    html = html.replace(/<meta property="og:url" content="https:\/\/purety\.cash\.bot\/collections\.html">/,'');
+    html = html.replace(/<meta property="og:title" content="Collections[^"]*">/,'');
+    html = html.replace(/<meta property="og:description" content="Browse health[^"]*">/,'');
+    const metaTags = `\n<link rel="canonical" href="https://purety.cash.bot/collections.html?cat=${encodeURIComponent(cat)}">\n<meta name="description" content="Shop ${safeCat} products from Purety Clinic. ${count.c} doctor-curated items available.">\n<meta property="og:title" content="${safeCat} — Purety Clinic">\n<meta property="og:description" content="Shop ${safeCat} products from Purety Clinic. Curated by Dr. Jonathan Birch.">\n<meta property="og:url" content="https://purety.cash.bot/collections.html?cat=${encodeURIComponent(cat)}">\n`;
+    html = html.replace('</title>', `</title>${metaTags}`);
+    res.send(html);
+  } catch (e) {
+    res.sendFile(path.join(__dirname, 'public', 'collections.html'));
+  }
+});
+
+// ─── Page view tracking (before static files) ───────────────
+app.use((req, res, next) => {
+  if (req.method === 'GET' && (req.path === '/' || req.path.endsWith('.html')) && !req.path.includes('/api/')) {
+    try {
+      db.prepare('INSERT INTO purety_pageviews (page, referrer, ua, ip) VALUES (?, ?, ?, ?)').run(
+        req.originalUrl.split('#')[0], req.get('referer') || null, (req.get('user-agent') || '').substring(0, 200), req.ip
+      );
+    } catch (e) { /* non-blocking */ }
+  }
+  next();
+});
+
+// ─── Redirects (404 pages people are looking for) ───────────
+app.get('/returns.html', (req, res) => res.redirect(301, '/shipping.html'));
+app.get('/reviews.html', (req, res) => res.redirect(301, '/'));
+app.get('/checkout.html', (req, res) => res.redirect(301, '/cart.html'));
+
+// ─── Static Files ────────────────────────────────────────────
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', etag: true }));
+
+// ─── Health Check ────────────────────────────────────────────
+app.get('/api/health', (req, res) => {
+  try {
+    const productCount = db.prepare('SELECT COUNT(*) as count FROM purety_products').get().count;
+    const subscriberCount = db.prepare('SELECT COUNT(*) as count FROM purety_subscribers').get().count;
+    res.json({
+      status: 'healthy',
+      server: 'purety-standalone',
+      products: productCount,
+      subscribers: subscriberCount,
+      uptime: Math.floor(process.uptime())
+    });
+  } catch (e) {
+    res.status(500).json({ status: 'error', error: e.message });
+  }
+});
+
+// ─── Products API ────────────────────────────────────────────
+app.get('/api/products', (req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    const products = db.prepare('SELECT * FROM purety_products ORDER BY created_at DESC').all();
+    res.json(products);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/products', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  const { name, description, price, category, image_urls, stock_status, proprietary, source_url } = req.body;
+  if (!name) return res.status(400).json({ error: 'name is required' });
+  try {
+    const result = db.prepare(
+      'INSERT INTO purety_products (name, description, price, category, image_urls, stock_status, proprietary, source_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(name, description || null, price || null, category || null, image_urls || null, stock_status || 'in_stock', proprietary ? 1 : 0, source_url || null);
+    const product = db.prepare('SELECT * FROM purety_products WHERE id = ?').get(result.lastInsertRowid);
+    res.json(product);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/products/:id', (req, res) => {
+  try {
+    const product = db.prepare('SELECT * FROM purety_products WHERE id = ?').get(req.params.id);
+    if (!product) return res.status(404).json({ error: 'Product not found' });
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json(product);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.put('/api/products/:id', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  const { name, description, price, category, image_urls, stock_status, proprietary, source_url } = req.body;
+  try {
+    db.prepare(
+      'UPDATE purety_products SET name=?, description=?, price=?, category=?, image_urls=?, stock_status=?, proprietary=?, source_url=?, updated_at=datetime("now") WHERE id=?'
+    ).run(name, description || null, price || null, category || null, image_urls || null, stock_status || 'in_stock', proprietary ? 1 : 0, source_url || null, req.params.id);
+    const product = db.prepare('SELECT * FROM purety_products WHERE id = ?').get(req.params.id);
+    if (!product) return res.status(404).json({ error: 'Product not found' });
+    res.json(product);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.delete('/api/products/:id', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const result = db.prepare('DELETE FROM purety_products WHERE id = ?').run(req.params.id);
+    if (result.changes === 0) return res.status(404).json({ error: 'Product not found' });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Reviews API ────────────────────────────────────────────
+app.get('/api/reviews', (req, res) => {
+  try {
+    const reviews = db.prepare('SELECT r.*, p.name as product_name FROM purety_reviews r LEFT JOIN purety_products p ON r.product_id = p.id ORDER BY r.created_at DESC LIMIT 50').all();
+    res.json(reviews.map(r => ({ ...r, reviewer_name: r.name, title: r.product_name, body: r.comment })));
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/reviews/summary/all', (req, res) => {
+  try {
+    const rows = db.prepare('SELECT product_id, AVG(rating) as avg, COUNT(*) as count FROM purety_reviews GROUP BY product_id').all();
+    const map = {};
+    rows.forEach(r => { map[r.product_id] = { avg: Math.round(r.avg * 10) / 10, count: r.count }; });
+    res.json(map);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/reviews/:productId', (req, res) => {
+  try {
+    const reviews = db.prepare('SELECT * FROM purety_reviews WHERE product_id = ? ORDER BY created_at DESC').all(req.params.productId);
+    const avg = db.prepare('SELECT AVG(rating) as avg, COUNT(*) as count FROM purety_reviews WHERE product_id = ?').get(req.params.productId);
+    res.json({ reviews, avg: avg.avg ? Math.round(avg.avg * 10) / 10 : null, count: avg.count });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/reviews', (req, res) => {
+  try {
+    const { product_id, name, rating, comment } = req.body;
+    if (!product_id || !name || !rating || rating < 1 || rating > 5) return res.status(400).json({ error: 'Missing fields' });
+    db.prepare('INSERT INTO purety_reviews (product_id, name, rating, comment) VALUES (?, ?, ?, ?)').run(product_id, name.substring(0, 100), rating, (comment || '').substring(0, 1000));
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Product View Count (social proof) ───────────────────────
+app.get('/api/product-views/:productId', (req, res) => {
+  try {
+    const page = '/product.html?id=' + req.params.productId;
+    const views = db.prepare("SELECT count(*) as c FROM purety_pageviews WHERE page = ? AND created_at >= datetime('now','-1 day')").get(page).c;
+    res.json({ views });
+  } catch (e) { res.json({ views: 0 }); }
+});
+
+// ─── Analytics API ───────────────────────────────────────────
+app.get('/api/analytics', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const today = db.prepare("SELECT count(*) as c FROM purety_pageviews WHERE date(created_at) = date('now')").get().c;
+    const week = db.prepare("SELECT count(*) as c FROM purety_pageviews WHERE created_at >= datetime('now','-7 days')").get().c;
+    const topPages = db.prepare("SELECT page, count(*) as views FROM purety_pageviews WHERE created_at >= datetime('now','-7 days') GROUP BY page ORDER BY views DESC LIMIT 10").all();
+    const daily = db.prepare("SELECT date(created_at) as day, count(*) as views FROM purety_pageviews WHERE created_at >= datetime('now','-30 days') GROUP BY day ORDER BY day").all();
+    res.json({ today, week, topPages, daily });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Inventory API ───────────────────────────────────────────
+app.get('/api/inventory', (req, res) => {
+  try {
+    const inventory = db.prepare(`
+      SELECT i.*, p.name as product_name, p.price, p.stock_status,
+        CASE WHEN i.current_stock <= i.reorder_threshold THEN 1 ELSE 0 END as low_stock_alert
+      FROM purety_inventory i
+      JOIN purety_products p ON p.id = i.product_id
+      ORDER BY low_stock_alert DESC, i.current_stock ASC
+    `).all();
+    res.json(inventory);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Customers API ───────────────────────────────────────────
+app.get('/api/customers', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const customers = db.prepare('SELECT * FROM purety_customers ORDER BY created_at DESC').all();
+    res.json(customers);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Updates API (progress dashboard for Birch) ─────────────
+app.get('/api/updates', (req, res) => {
+  try {
+    const updates = db.prepare('SELECT * FROM purety_updates ORDER BY created_at DESC').all();
+    res.json(updates);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/updates', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  const { title, description, image_url, staging_link } = req.body;
+  if (!title) return res.status(400).json({ error: 'Title is required' });
+  try {
+    const result = db.prepare('INSERT INTO purety_updates (title, description, image_url, staging_link) VALUES (?, ?, ?, ?)').run(title, description || null, image_url || null, staging_link || null);
+    const update = db.prepare('SELECT * FROM purety_updates WHERE id = ?').get(result.lastInsertRowid);
+    res.json(update);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/updates/:id/feedback', (req, res) => {
+  const { status, birch_feedback, feedback } = req.body;
+  const fb = birch_feedback || feedback || null;
+  if (!status || !['approved', 'changes_requested'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
+  try {
+    db.prepare('UPDATE purety_updates SET status = ?, birch_feedback = ? WHERE id = ?').run(status, fb, req.params.id);
+    const update = db.prepare('SELECT * FROM purety_updates WHERE id = ?').get(req.params.id);
+    if (!update) return res.status(404).json({ error: 'Update not found' });
+    res.json(update);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Contact Form ────────────────────────────────────────────
+app.post('/api/contact', (req, res) => {
+  const { name, email, subject, message } = req.body;
+  if (!email) return res.status(400).json({ error: 'Email is required' });
+  if (!message) return res.status(400).json({ error: 'Message is required' });
+  try {
+    db.prepare('INSERT INTO purety_contacts (name, email, subject, message) VALUES (?, ?, ?, ?)').run(name || null, email, subject || null, message);
+
+    const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#fafaf8;border-radius:12px;overflow:hidden;">
+  <div style="background:#3a6b4c;padding:20px 24px;color:#fff;text-align:center;">
+    <h2 style="margin:0;font-size:18px;font-weight:600;">New Purety Contact Form Submission</h2>
+  </div>
+  <div style="padding:24px;">
+    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+      <tr style="border-bottom:1px solid #e8e5e0;"><td style="padding:10px 8px;color:#888;width:90px;">Name</td><td style="padding:10px 8px;font-weight:500;">${(name || 'Not provided').replace(/</g, '&lt;')}</td></tr>
+      <tr style="border-bottom:1px solid #e8e5e0;"><td style="padding:10px 8px;color:#888;">Email</td><td style="padding:10px 8px;"><a href="mailto:${email.replace(/"/g, '&quot;')}" style="color:#3a6b4c;">${email.replace(/</g, '&lt;')}</a></td></tr>
+      <tr style="border-bottom:1px solid #e8e5e0;"><td style="padding:10px 8px;color:#888;">Subject</td><td style="padding:10px 8px;">${(subject || 'None').replace(/</g, '&lt;')}</td></tr>
+      <tr><td style="padding:10px 8px;color:#888;vertical-align:top;">Message</td><td style="padding:10px 8px;white-space:pre-wrap;">${message.replace(/</g, '&lt;')}</td></tr>
+    </table>
+  </div>
+</div>`;
+
+    emailSender.sendEmail({
+      to: process.env.NOTIFY_EMAIL || 'puretyclinicshop@gmail.com',
+      subject: `Purety Contact: ${(name || email).replace(/[^\x20-\x7E]/g, '')} - ${subject || 'General'}`,
+      html,
+      skipFooter: true
+    }).catch(e => console.log('[contact] email notification failed:', e.message));
+
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── FMT Consultation Requests — DISABLED Mar 6 2026 per Chase directive ───
+app.post('/api/fmt-request', (req, res) => {
+  return res.status(410).json({ error: 'FMT consultations are no longer available' });
+  try {
+    db.prepare('INSERT INTO purety_fmt_requests (name, email, phone, condition, message) VALUES (?, ?, ?, ?, ?)').run(name.trim(), email.trim(), phone || null, condition || null, message || null);
+
+    // Email notification
+    const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#fafaf8;border-radius:12px;overflow:hidden;">
+  <div style="background:#3a6b4c;padding:20px 24px;color:#fff;text-align:center;">
+    <h2 style="margin:0;font-size:18px;font-weight:600;">New FMT Consultation Request</h2>
+  </div>
+  <div style="padding:24px;">
+    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+      <tr style="border-bottom:1px solid #e8e5e0;"><td style="padding:10px 8px;color:#888;width:90px;">Name</td><td style="padding:10px 8px;font-weight:500;">${name.trim().replace(/</g, '&lt;')}</td></tr>
+      <tr style="border-bottom:1px solid #e8e5e0;"><td style="padding:10px 8px;color:#888;">Email</td><td style="padding:10px 8px;"><a href="mailto:${email.trim().replace(/"/g, '&quot;')}" style="color:#3a6b4c;">${email.trim().replace(/</g, '&lt;')}</a></td></tr>
+      <tr style="border-bottom:1px solid #e8e5e0;"><td style="padding:10px 8px;color:#888;">Phone</td><td style="padding:10px 8px;">${(phone || 'Not provided').replace(/</g, '&lt;')}</td></tr>
+      <tr style="border-bottom:1px solid #e8e5e0;"><td style="padding:10px 8px;color:#888;">Condition</td><td style="padding:10px 8px;">${(condition || 'Not provided').replace(/</g, '&lt;')}</td></tr>
+      <tr><td style="padding:10px 8px;color:#888;vertical-align:top;">Message</td><td style="padding:10px 8px;white-space:pre-wrap;">${(message || 'None').replace(/</g, '&lt;')}</td></tr>
+    </table>
+  </div>
+</div>`;
+
+    emailSender.sendEmail({
+      to: process.env.NOTIFY_EMAIL || 'puretyclinicshop@gmail.com',
+      subject: `FMT Consultation Request: ${name.trim().replace(/[^\x20-\x7E]/g, '')}`,
+      html,
+      skipFooter: true
+    }).catch(e => console.log('[fmt-request] email notification failed:', e.message));
+
+    // Webhook relay to cash.bot for iMessage alerts (osascript only works on macOS)
+    if (CASHBOT_WEBHOOK) {
+      fetch(CASHBOT_WEBHOOK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), phone: phone || null, condition: condition || null })
+      }).catch(e => console.log('[fmt-request] webhook relay failed:', e.message));
+    }
+
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── FMT Requests List (admin) ───────────────────────────────
+app.get('/api/fmt-requests', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const requests = db.prepare('SELECT * FROM purety_fmt_requests ORDER BY created_at DESC').all();
+    res.json(requests);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Newsletter Subscribe ────────────────────────────────────
+app.post('/api/subscribe', (req, res) => {
+  const { email, name, source } = req.body;
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Valid email is required' });
+  }
+  try {
+    const cleanEmail = email.trim().toLowerCase();
+    const result = db.prepare('INSERT OR IGNORE INTO purety_subscribers (email, name, source) VALUES (?, ?, ?)').run(cleanEmail, name || null, source || 'footer');
+
+    // Send welcome email #1 if new subscriber
+    if (result.changes > 0) {
+      (async () => {
+        try {
+          const w1Path = path.join(__dirname, 'emails', 'welcome-sequence', 'welcome-1.html');
+          if (!fs.existsSync(w1Path)) { console.log('[email] welcome-1.html missing, skipping'); return; }
+          const welcomeHtml = fs.readFileSync(w1Path, 'utf8');
+          await emailSender.sendEmail({
+            to: cleanEmail,
+            subject: 'Welcome to Purety Clinic Shop — 10% Off Your First Order',
+            html: welcomeHtml,
+            from: 'Purety Clinic Shop <puretyclinicshop@gmail.com>',
+            skipFooter: true
+          });
+          db.prepare('UPDATE purety_subscribers SET welcome_email_stage = 1 WHERE email = ?').run(cleanEmail);
+          console.log(`[email] Welcome #1 sent to ${cleanEmail}`);
+        } catch (err) {
+          console.error(`[email] Failed to send welcome #1 to ${cleanEmail}:`, err.message);
+        }
+      })();
+    }
+
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Subscribers List (admin) ────────────────────────────────
+app.get('/api/subscribers', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const subs = db.prepare('SELECT * FROM purety_subscribers ORDER BY created_at DESC').all();
+    res.json(subs);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Contacts API (admin) ────────────────────────────────────
+app.get('/api/contacts', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const contacts = db.prepare('SELECT * FROM purety_contacts ORDER BY created_at DESC').all();
+    res.json(contacts);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Orders API (admin) ─────────────────────────────────────
+app.get('/api/orders', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const orders = db.prepare(`
+      SELECT o.*, c.name as customer_name, c.email as customer_email, p.name as product_name
+      FROM purety_orders o
+      LEFT JOIN purety_customers c ON c.id = o.customer_id
+      LEFT JOIN purety_products p ON p.id = o.product_id
+      ORDER BY o.created_at DESC
+    `).all();
+    res.json(orders);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Create Order (checkout capture) ─────────────────────────
+app.post('/api/orders', (req, res) => {
+  try {
+    const { name, email, items, total, promo } = req.body;
+    if (!name || !email || !items || !total) return res.status(400).json({ error: 'Missing fields' });
+    // Upsert customer
+    let customer = db.prepare('SELECT id FROM purety_customers WHERE email = ?').get(email);
+    if (!customer) {
+      const r = db.prepare('INSERT INTO purety_customers (name, email, source) VALUES (?, ?, ?)').run(name, email, 'checkout');
+      customer = { id: r.lastInsertRowid };
+    }
+    // Create order for each item
+    const orderIds = [];
+    const itemList = JSON.parse(items);
+    for (const item of itemList) {
+      const r = db.prepare('INSERT INTO purety_orders (customer_id, product_id, quantity, total, status, notes) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(customer.id, item.id, item.qty, item.price * item.qty, 'pending_payment', promo ? `promo:${promo}` : null);
+      orderIds.push(r.lastInsertRowid);
+    }
+    res.json({ ok: true, orderIds, customerId: customer.id });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── PayPal IPN (Instant Payment Notification) ──────────────
+app.post('/api/paypal-ipn', async (req, res) => {
+  // Immediately respond to PayPal
+  res.sendStatus(200);
+
+  try {
+    const body = req.body;
+    const paymentStatus = body.payment_status;
+    const txnId = body.txn_id;
+    const payerEmail = body.payer_email;
+    const payerName = ((body.first_name || '') + ' ' + (body.last_name || '')).trim();
+    const amount = parseFloat(body.mc_gross) || 0;
+    const itemName = body.item_name || '';
+
+    console.log(`[IPN] ${paymentStatus} — $${amount} from ${payerEmail} (${txnId})`);
+
+    // Only record completed payments
+    if (paymentStatus !== 'Completed') return;
+    if (!txnId || !payerEmail) return;
+
+    // Verify with PayPal
+    const verifyBody = 'cmd=_notify-validate&' + require('querystring').stringify(body);
+    const verifyRes = await fetch('https://www.paypal.com/cgi-bin/webscr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: verifyBody
+    });
+    const verifyText = await verifyRes.text();
+    if (verifyText.trim() !== 'VERIFIED') {
+      console.log('[IPN] Verification failed:', verifyText);
+      return;
+    }
+
+    // Dedupe — skip if txn already recorded
+    const existing = db.prepare('SELECT id FROM purety_orders WHERE notes LIKE ?').get(`%${txnId}%`);
+    if (existing) { console.log('[IPN] Duplicate txn, skipping:', txnId); return; }
+
+    // Find or create customer
+    let customer = db.prepare('SELECT * FROM purety_customers WHERE email = ?').get(payerEmail.toLowerCase());
+    if (!customer) {
+      db.prepare('INSERT INTO purety_customers (name, email, source) VALUES (?, ?, ?)').run(payerName || null, payerEmail.toLowerCase(), 'paypal');
+      customer = db.prepare('SELECT * FROM purety_customers WHERE email = ?').get(payerEmail.toLowerCase());
+    }
+
+    // Record the order
+    db.prepare(
+      'INSERT INTO purety_orders (customer_id, total, status, notes) VALUES (?, ?, ?, ?)'
+    ).run(customer.id, amount, 'paid', `PayPal txn: ${txnId} | Items: ${itemName}`);
+
+    // Update customer total_spent
+    db.prepare('UPDATE purety_customers SET total_spent = total_spent + ?, first_purchase = COALESCE(first_purchase, datetime("now")) WHERE id = ?').run(amount, customer.id);
+
+    console.log(`[IPN] Order recorded — $${amount} from ${payerName} (${payerEmail})`);
+
+    // Notify via email
+    emailSender.sendEmail({
+      to: process.env.NOTIFY_EMAIL || 'puretyclinicshop@gmail.com',
+      subject: `New Order! $${amount.toFixed(2)} from ${payerName || payerEmail}`,
+      html: `<div style="font-family:Arial,sans-serif;padding:20px;"><h2 style="color:#2d5016;">New Purety Order</h2><p><strong>Customer:</strong> ${(payerName || 'Unknown').replace(/</g,'&lt;')} (${payerEmail.replace(/</g,'&lt;')})</p><p><strong>Amount:</strong> $${amount.toFixed(2)}</p><p><strong>Items:</strong> ${itemName.replace(/</g,'&lt;')}</p><p><strong>PayPal TXN:</strong> ${txnId}</p></div>`,
+      skipFooter: true
+    }).catch(e => console.log('[IPN] Email notification failed:', e.message));
+
+    // Webhook relay to cashbot for order alerts
+    if (CASHBOT_WEBHOOK) {
+      fetch(CASHBOT_WEBHOOK.replace('fmt-alert', 'order-alert'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'order', amount, name: payerName, email: payerEmail, items: itemName, txnId })
+      }).catch(e => console.log('[IPN] Order webhook relay failed:', e.message));
+    }
+
+  } catch (e) {
+    console.error('[IPN] Error processing:', e.message);
+  }
+});
+
+// ─── Stats (admin dashboard) ─────────────────────────────────
+app.get('/api/stats', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const products = db.prepare('SELECT COUNT(*) as count FROM purety_products').get().count;
+    const subscribers = db.prepare('SELECT COUNT(*) as count FROM purety_subscribers').get().count;
+    const fmtRequests = db.prepare('SELECT COUNT(*) as count FROM purety_fmt_requests').get().count;
+    const contacts = db.prepare('SELECT COUNT(*) as count FROM purety_contacts').get().count;
+    const orders = db.prepare('SELECT COUNT(*) as count FROM purety_orders').get().count;
+    const reviews = db.prepare('SELECT COUNT(*) as count FROM purety_reviews').get().count;
+    const pageviews = db.prepare('SELECT COUNT(*) as count FROM purety_pageviews').get().count;
+    res.json({ products, subscribers, fmtRequests, contacts, orders, reviews, pageviews });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Dynamic Sitemap ─────────────────────────────────────────
+app.get('/sitemap.xml', (req, res) => {
+  const products = db.prepare('SELECT id, name FROM purety_products').all();
+  const today = new Date().toISOString().split('T')[0];
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+  xml += `  <url><loc>https://purety.cash.bot/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n`;
+  xml += `  <url><loc>https://purety.cash.bot/collections.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
+  xml += `  <url><loc>https://purety.cash.bot/bundles.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
+  xml += `  <url><loc>https://purety.cash.bot/practitioners.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>\n`;
+  xml += `  <url><loc>https://purety.cash.bot/about.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>\n`;
+  xml += `  <url><loc>https://purety.cash.bot/contact.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>\n`;
+  xml += `  <url><loc>https://purety.cash.bot/shipping.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>\n`;
+  // thank-you.html excluded — noindex post-payment page
+  // Category collection pages (SSR meta tags)
+  const cats = db.prepare('SELECT DISTINCT category FROM purety_products WHERE category IS NOT NULL').all();
+  cats.forEach(c => {
+    xml += `  <url><loc>https://purety.cash.bot/collections.html?cat=${encodeURIComponent(c.category)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
+  });
+  const testKitIds = new Set(db.prepare("SELECT id FROM purety_products WHERE category='Testing & Diagnostics'").all().map(r => r.id));
+  products.forEach(p => {
+    const prio = testKitIds.has(p.id) ? '0.9' : '0.7';
+    xml += `  <url><loc>https://purety.cash.bot/product.html?id=${p.id}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${prio}</priority></url>\n`;
+  });
+  xml += '</urlset>';
+  res.set('Content-Type', 'application/xml');
+  res.send(xml);
+});
+
+// ─── SPA fallback for sub-routes ─────────────────────────────
+// FMT routes DISABLED Mar 6 2026 per Chase directive
+app.get('/fmt', (req, res) => res.redirect('/'));
+app.get('/fmt/', (req, res) => res.redirect('/'));
+app.get('/updates', (req, res) => res.sendFile(path.join(__dirname, 'public', 'updates', 'index.html')));
+app.get('/updates/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'updates', 'index.html')));
+
+// ─── Custom 404 ──────────────────────────────────────────────
+app.use((req, res) => {
+  res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
+});
+
+// ─── Start ───────────────────────────────────────────────────
+app.listen(PORT, () => {
+  console.log(`\n  ┌─────────────────────────────────────────────┐`);
+  console.log(`  │  PURETY CLINIC SERVER                        │`);
+  console.log(`  │  Running on port ${PORT}                        │`);
+  console.log(`  │  Health: http://localhost:${PORT}/api/health     │`);
+  console.log(`  │  Shop:   http://localhost:${PORT}/               │`);
+  console.log(`  │  Tests:  http://localhost:${PORT}/?category=Testing  │`);
+  console.log(`  └─────────────────────────────────────────────┘\n`);
+});

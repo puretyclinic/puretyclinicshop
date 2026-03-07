@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin — Purety Clinic</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#f5f3f0;color:#333;font-family:Arial,Helvetica,sans-serif;padding:20px}
+h1{font-size:20px;color:#2d5016;margin-bottom:4px;font-family:Georgia,serif}
+.subtitle{font-size:13px;color:#888;margin-bottom:24px}
+.login{max-width:320px;margin:80px auto;text-align:center}
+.login input{width:100%;padding:12px;border:1px solid #ddd;border-radius:6px;font-size:15px;margin:12px 0}
+.login button{width:100%;padding:12px;background:#2d5016;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:28px}
+.stat{background:#fff;border:1px solid #e5e0d8;border-radius:8px;padding:18px 16px;text-align:center}
+.stat-num{font-size:28px;font-weight:700;color:#2d5016}
+.stat-label{font-size:12px;color:#888;margin-top:4px}
+.section{background:#fff;border:1px solid #e5e0d8;border-radius:8px;padding:18px;margin-bottom:20px}
+.section h2{font-size:16px;color:#2d5016;margin-bottom:12px;font-family:Georgia,serif}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px;border-bottom:2px solid #e5e0d8;color:#888;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+td{padding:8px;border-bottom:1px solid #f0ece6}
+.empty{color:#bbb;font-style:italic;padding:20px;text-align:center}
+.back{display:inline-block;margin-bottom:16px;color:#2d5016;text-decoration:none;font-size:13px}
+.back:hover{text-decoration:underline}
+.refresh{background:none;border:1px solid #2d5016;color:#2d5016;padding:6px 14px;border-radius:4px;font-size:12px;cursor:pointer;margin-left:12px}
+</style>
+</head>
+<body>
+<div id="loginScreen" class="login">
+  <h1>Purety Admin</h1>
+  <input type="password" id="pw" placeholder="Admin password" autofocus>
+  <button onclick="login()">Sign In</button>
+</div>
+
+<div id="dashboard" style="display:none;max-width:900px;margin:0 auto">
+  <a href="/" class="back">&larr; Back to Shop</a>
+  <h1>Purety Admin Dashboard <button class="refresh" onclick="loadAll()">Refresh</button></h1>
+  <p class="subtitle">Store overview and recent activity</p>
+
+  <div class="stats" id="statsGrid"></div>
+
+  <div class="section">
+    <h2>Recent Orders</h2>
+    <div id="ordersTable"></div>
+  </div>
+
+  <div class="section">
+    <h2>Contact Submissions</h2>
+    <div id="contactsTable"></div>
+  </div>
+
+  <div class="section">
+    <h2>FMT Requests</h2>
+    <div id="fmtTable"></div>
+  </div>
+
+  <div class="section">
+    <h2>Newsletter Subscribers</h2>
+    <div id="subsTable"></div>
+  </div>
+
+  <div class="section">
+    <h2>Page Views (Last 7 Days)</h2>
+    <div id="analyticsTable"></div>
+  </div>
+</div>
+
+<script>
+var pw = '';
+function login(){
+  pw = document.getElementById('pw').value;
+  if(!pw) return;
+  fetch('/api/stats?pw=' + pw).then(function(r){
+    if(!r.ok) throw new Error('bad pw');
+    return r.json();
+  }).then(function(){
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    loadAll();
+  }).catch(function(){
+    alert('Invalid password');
+  });
+}
+document.getElementById('pw').addEventListener('keydown', function(e){ if(e.key==='Enter') login(); });
+
+function esc(s){ return (s||'').replace(/</g,'&lt;'); }
+
+function loadAll(){
+  // Stats
+  fetch('/api/stats?pw='+pw).then(function(r){return r.json();}).then(function(d){
+    document.getElementById('statsGrid').innerHTML =
+      '<div class="stat"><div class="stat-num">'+d.products+'</div><div class="stat-label">Products</div></div>'+
+      '<div class="stat"><div class="stat-num">'+d.orders+'</div><div class="stat-label">Orders</div></div>'+
+      '<div class="stat"><div class="stat-num">'+d.subscribers+'</div><div class="stat-label">Subscribers</div></div>'+
+      '<div class="stat"><div class="stat-num">'+d.contacts+'</div><div class="stat-label">Contacts</div></div>'+
+      '<div class="stat"><div class="stat-num">'+d.fmtRequests+'</div><div class="stat-label">FMT Requests</div></div>'+
+      '<div class="stat"><div class="stat-num">'+d.reviews+'</div><div class="stat-label">Reviews</div></div>'+
+      '<div class="stat"><div class="stat-num">'+d.pageviews+'</div><div class="stat-label">Page Views</div></div>';
+  });
+
+  // Orders
+  fetch('/api/orders?pw='+pw).then(function(r){return r.json();}).then(function(orders){
+    if(!orders.length){ document.getElementById('ordersTable').innerHTML='<div class="empty">No orders yet</div>'; return; }
+    var h='<table><tr><th>ID</th><th>Customer</th><th>Total</th><th>Status</th><th>Date</th></tr>';
+    orders.forEach(function(o){ h+='<tr><td>#'+o.id+'</td><td>'+esc(o.customer_name||'Unknown')+'</td><td>$'+(o.total||0).toFixed(2)+'</td><td>'+esc(o.status)+'</td><td>'+esc(o.created_at)+'</td></tr>'; });
+    document.getElementById('ordersTable').innerHTML=h+'</table>';
+  }).catch(function(){ document.getElementById('ordersTable').innerHTML='<div class="empty">No orders yet</div>'; });
+
+  // Contacts
+  fetch('/api/contacts?pw='+pw).then(function(r){return r.json();}).then(function(items){
+    if(!items.length){ document.getElementById('contactsTable').innerHTML='<div class="empty">No contact submissions yet</div>'; return; }
+    var h='<table><tr><th>Name</th><th>Email</th><th>Subject</th><th>Date</th></tr>';
+    items.forEach(function(c){ h+='<tr><td>'+esc(c.name)+'</td><td>'+esc(c.email)+'</td><td>'+esc(c.subject)+'</td><td>'+esc(c.created_at)+'</td></tr>'; });
+    document.getElementById('contactsTable').innerHTML=h+'</table>';
+  }).catch(function(){ document.getElementById('contactsTable').innerHTML='<div class="empty">No contacts yet</div>'; });
+
+  // FMT
+  fetch('/api/fmt-requests?pw='+pw).then(function(r){return r.json();}).then(function(items){
+    if(!items.length){ document.getElementById('fmtTable').innerHTML='<div class="empty">No FMT requests yet</div>'; return; }
+    var h='<table><tr><th>Name</th><th>Email</th><th>Phone</th><th>Condition</th><th>Date</th></tr>';
+    items.forEach(function(f){ h+='<tr><td>'+esc(f.name)+'</td><td>'+esc(f.email)+'</td><td>'+esc(f.phone)+'</td><td>'+esc(f.condition)+'</td><td>'+esc(f.created_at)+'</td></tr>'; });
+    document.getElementById('fmtTable').innerHTML=h+'</table>';
+  }).catch(function(){ document.getElementById('fmtTable').innerHTML='<div class="empty">No FMT requests yet</div>'; });
+
+  // Subscribers
+  fetch('/api/subscribers?pw='+pw).then(function(r){return r.json();}).then(function(items){
+    if(!items.length){ document.getElementById('subsTable').innerHTML='<div class="empty">No subscribers yet</div>'; return; }
+    var h='<table><tr><th>Email</th><th>Source</th><th>Date</th></tr>';
+    items.forEach(function(s){ h+='<tr><td>'+esc(s.email)+'</td><td>'+esc(s.source)+'</td><td>'+esc(s.created_at)+'</td></tr>'; });
+    document.getElementById('subsTable').innerHTML=h+'</table>';
+  }).catch(function(){ document.getElementById('subsTable').innerHTML='<div class="empty">No subscribers yet</div>'; });
+
+  // Analytics
+  fetch('/api/analytics?pw='+pw).then(function(r){return r.json();}).then(function(d){
+    var h='<p style="margin-bottom:12px;font-size:14px"><strong>Today:</strong> '+d.today+' views &nbsp; <strong>This week:</strong> '+d.week+' views</p>';
+    if(d.topPages && d.topPages.length){
+      h+='<table><tr><th>Page</th><th>Views</th></tr>';
+      d.topPages.forEach(function(p){ h+='<tr><td>'+esc(p.page)+'</td><td>'+p.views+'</td></tr>'; });
+      h+='</table>';
+    }
+    document.getElementById('analyticsTable').innerHTML=h;
+  }).catch(function(){ document.getElementById('analyticsTable').innerHTML='<div class="empty">Analytics unavailable</div>'; });
+}
+</script>
+</body>
+</html>
