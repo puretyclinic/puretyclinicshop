@@ -710,6 +710,40 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       } catch(e) {}
     }
 
+    var bundleKitIds = {127: [
+      {id:126, name:'All-Tox Profile', price:509},
+      {id:121, name:'96 IgG4 Food Sensitivity Panel', price:275},
+      {id:120, name:'GI Standard Profile', price:399},
+      {id:122, name:'EndoInsight PLUS Hormone Profile', price:449},
+      {id:124, name:'NutriStat Basic Profile', price:499}
+    ]};
+    if (bundleKitIds[p.id]) {
+      var kits = bundleKitIds[p.id];
+      var fullPrice = kits.reduce(function(s,k){return s+k.price;},0);
+      var savings = (fullPrice - p.price).toFixed(2);
+      var bhtml = '<div style="margin-top:28px;border:2px solid var(--gold);padding:20px;background:var(--gold-bg)">';
+      bhtml += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">';
+      bhtml += '<h3 style="margin:0;font-size:16px;font-family:\'Domine\',serif;color:var(--text)">This Bundle Includes 5 Tests</h3>';
+      bhtml += '<span style="background:var(--gold);color:#fff;padding:4px 12px;font-size:12px;font-family:\'Karla\',sans-serif;font-weight:700;letter-spacing:.5px">SAVE $' + savings + '</span>';
+      bhtml += '</div>';
+      kits.forEach(function(k) {
+        bhtml += '<a href="/product.html?id=' + k.id + '" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);text-decoration:none;transition:opacity .2s" onmouseover="this.style.opacity=\'0.7\'" onmouseout="this.style.opacity=\'1\'">';
+        bhtml += '<span style="font-size:14px;font-family:\'Karla\',sans-serif;color:var(--text)">' + k.name + '</span>';
+        bhtml += '<span style="font-size:13px;font-family:\'Karla\',sans-serif;color:var(--muted)">$' + k.price.toFixed(2) + '</span>';
+        bhtml += '</a>';
+      });
+      bhtml += '<div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;margin-top:4px">';
+      bhtml += '<span style="font-size:13px;font-family:\'Karla\',sans-serif;color:var(--muted)">Individual total</span>';
+      bhtml += '<span style="font-size:13px;font-family:\'Karla\',sans-serif;color:var(--muted);text-decoration:line-through">$' + fullPrice.toFixed(2) + '</span>';
+      bhtml += '</div>';
+      bhtml += '<div style="display:flex;align-items:center;justify-content:space-between">';
+      bhtml += '<span style="font-size:15px;font-family:\'Karla\',sans-serif;font-weight:700;color:var(--gold)">Bundle price</span>';
+      bhtml += '<span style="font-size:15px;font-family:\'Karla\',sans-serif;font-weight:700;color:var(--gold)">$' + p.price.toFixed(2) + '</span>';
+      bhtml += '</div>';
+      bhtml += '</div>';
+      descEl.innerHTML += bhtml;
+    }
+
     function renderTestKitDescription(desc) {
       var lines = desc.split('\n');
       var intro = '';

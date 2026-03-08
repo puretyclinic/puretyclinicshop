@@ -94,6 +94,8 @@ Total suggested daily budget: $125/day
 - **Product-specific images**: Each kit has unique product images from US BioTek (not generic DBS Kit)
 - **Product page rendering**: `renderAnalytesSection()` in product.html displays categorized analyte lists with switchable category buttons below the main description tabs
 - Kits: GI Standard (120), 96 IgG4 Food Sensitivity (121), EndoInsight PLUS (122), MycoToxin (123), NutriStat Basic (124), 62 Organic Acids (125), All-Tox/MOE-Tox (126)
+- **Complete Wellness Testing Bundle (127)**: All-Tox + 96 IgG4 + GI Standard + EndoInsight PLUS + NutriStat Basic at 5% off ($2,024.45 vs $2,131.00)
+- "Bundle & Save" volume discount is hidden for all Testing & Diagnostics products
 
 ## Workflow
 - **Start application**: `node server.js` on port 5000 (webview)
