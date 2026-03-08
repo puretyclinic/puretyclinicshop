@@ -742,6 +742,51 @@ app.get('/api/google-ads/performance', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+app.get('/api/ads/export/csv', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const drafts = db.prepare('SELECT * FROM purety_ad_drafts').all();
+    if (drafts.length === 0) return res.status(404).json({ error: 'No drafts' });
+
+    let campaignCsv = 'Campaign,Campaign Daily Budget,Campaign Type,Bid Strategy Type,Campaign Status,Networks\n';
+    let adGroupCsv = 'Campaign,Ad Group,Ad Group Type,Max CPC,Ad Group Status\n';
+    let adCsv = 'Campaign,Ad Group,Headline 1,Headline 2,Headline 3,Headline 4,Headline 5,Headline 6,Headline 7,Headline 8,Headline 9,Headline 10,Headline 11,Headline 12,Headline 13,Headline 14,Headline 15,Description 1,Description 2,Description 3,Description 4,Final URL,Path 1,Path 2,Ad Status\n';
+    let kwCsv = 'Campaign,Ad Group,Keyword,Match Type,Max CPC,Keyword Status\n';
+
+    const seenCampaigns = new Set();
+    drafts.forEach(d => {
+      const headlines = JSON.parse(d.headlines);
+      const descriptions = JSON.parse(d.descriptions);
+      const keywords = JSON.parse(d.keywords);
+
+      if (!seenCampaigns.has(d.campaign_name)) {
+        seenCampaigns.add(d.campaign_name);
+        campaignCsv += `"${d.campaign_name}",${d.daily_budget},Search,Manual CPC,Paused,"Google Search;Search Partners"\n`;
+      }
+
+      adGroupCsv += `"${d.campaign_name}","${d.ad_group}",Standard,,Enabled\n`;
+
+      const h = headlines.slice(0, 15).map(t => `"${t.substring(0, 30).replace(/"/g, '""')}"`);
+      while (h.length < 15) h.push('');
+      const desc = descriptions.slice(0, 4).map(t => `"${t.substring(0, 90).replace(/"/g, '""')}"`);
+      while (desc.length < 4) desc.push('');
+      adCsv += `"${d.campaign_name}","${d.ad_group}",${h.join(',')},${desc.join(',')},${d.final_url},${d.path1 || ''},${d.path2 || ''},Enabled\n`;
+
+      keywords.forEach(kw => {
+        const mt = (d.match_type || 'PHRASE').toLowerCase();
+        const formatted = mt === 'exact' ? `[${kw}]` : mt === 'broad' ? kw : `"${kw}"`;
+        kwCsv += `"${d.campaign_name}","${d.ad_group}",${formatted},${mt.charAt(0).toUpperCase() + mt.slice(1)},,Active\n`;
+      });
+    });
+
+    const output = `=== CAMPAIGNS ===\n${campaignCsv}\n=== AD GROUPS ===\n${adGroupCsv}\n=== ADS (Responsive Search Ads) ===\n${adCsv}\n=== KEYWORDS ===\n${kwCsv}`;
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="purety-google-ads-import.csv"');
+    res.send(output);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ─── Dynamic Sitemap ─────────────────────────────────────────
 app.get('/sitemap.xml', (req, res) => {
   const products = db.prepare('SELECT id, name FROM purety_products').all();
