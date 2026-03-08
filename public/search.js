@@ -156,5 +156,18 @@
     toggle.addEventListener('click', openSearch);
   }
 
+  var mobileNav = document.getElementById('mobileNav');
+  if (mobileNav) {
+    var searchLink = document.createElement('a');
+    searchLink.href = '#';
+    searchLink.innerHTML = '&#128269; Search';
+    searchLink.addEventListener('click', function(e) {
+      e.preventDefault();
+      mobileNav.classList.remove('open');
+      openSearch();
+    });
+    mobileNav.insertBefore(searchLink, mobileNav.firstElementChild.nextSibling);
+  }
+
   loadProducts();
 })();
