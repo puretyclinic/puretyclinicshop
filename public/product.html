@@ -486,6 +486,25 @@ function updateCartCount(animate){
   }
 }
 
+// ====== Test Kit Tab Switcher ======
+function switchTestKitTab(btn, idx) {
+  var panels = document.querySelectorAll('.tk-tab-panel');
+  var btns = document.querySelectorAll('.tk-tab-btn');
+  for (var i = 0; i < panels.length; i++) {
+    panels[i].style.display = 'none';
+    if (btns[i]) {
+      btns[i].style.color = 'var(--muted)';
+      btns[i].style.borderBottom = '2px solid transparent';
+      btns[i].classList.remove('tk-active');
+    }
+  }
+  var panel = document.querySelector('.tk-tab-panel[data-tab="' + idx + '"]');
+  if (panel) panel.style.display = 'block';
+  btn.style.color = 'var(--gold)';
+  btn.style.borderBottom = '2px solid var(--gold)';
+  btn.classList.add('tk-active');
+}
+
 // ====== Cart Drawer ======
 function openCart(){
   document.getElementById('cartOverlay').classList.add('open');
@@ -648,7 +667,10 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
     // Description
     var descEl = document.getElementById('productDesc');
     if(p.description){
-      if(p.description.indexOf('<') !== -1){
+      var isTestKit = p.category === 'Testing & Diagnostics' && /CATEGORIES TESTED|TESTING TECHNOLOGY|SAMPLE COLLECTION|MARKERS|HOW IT WORKS/.test(p.description);
+      if(isTestKit){
+        descEl.innerHTML = renderTestKitDescription(p.description);
+      } else if(p.description.indexOf('<') !== -1){
         descEl.innerHTML = p.description;
       } else {
         var txt = p.description.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
@@ -657,6 +679,184 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       }
     } else {
       descEl.innerHTML = '<p>No description available.</p>';
+    }
+
+    function renderTestKitDescription(desc) {
+      var lines = desc.split('\n');
+      var intro = '';
+      var sections = [];
+      var currentSection = null;
+      var sampleReport = '';
+
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line) continue;
+
+        var reportMatch = line.match(/^SAMPLE REPORT:\s*(https?:\/\/.+)/);
+        if (reportMatch) {
+          sampleReport = reportMatch[1];
+          continue;
+        }
+
+        if (/^[A-Z][A-Z &\/\(\)0-9\+]+:/.test(line) && !line.startsWith('•')) {
+          var colonIdx = line.indexOf(':');
+          var title = line.substring(0, colonIdx).trim();
+          var rest = line.substring(colonIdx + 1).trim();
+          currentSection = { title: title, items: [] };
+          if (rest) {
+            if (rest.indexOf('•') !== -1) {
+              var parts = rest.split('•').map(function(s) { return s.trim(); }).filter(Boolean);
+              parts.forEach(function(p) { currentSection.items.push(p); });
+            } else {
+              currentSection.items.push(rest);
+            }
+          }
+          sections.push(currentSection);
+        } else if (line.startsWith('•') || (line.indexOf(' • ') !== -1 && currentSection)) {
+          if (currentSection) {
+            var bulletItems = line.split('•').map(function(s) { return s.trim(); }).filter(Boolean);
+            bulletItems.forEach(function(b) { currentSection.items.push(b); });
+          }
+        } else if (/^\d+\.\s/.test(line)) {
+          if (currentSection) {
+            currentSection.items.push(line);
+          }
+        } else if (!currentSection) {
+          intro += (intro ? ' ' : '') + line;
+        } else {
+          currentSection.items.push(line);
+        }
+      }
+
+      var sectionIcons = {
+        'CATEGORIES TESTED': '&#128300;',
+        'TESTING TECHNOLOGY': '&#9881;',
+        'SAMPLE COLLECTION': '&#128230;',
+        'RESULTS': '&#128197;',
+        'HOW IT WORKS': '&#9757;',
+        'MARKERS TESTED': '&#128300;',
+        'TEST METHODOLOGY': '&#9881;',
+        'WHAT IT TESTS': '&#128300;',
+        'KEY MARKERS': '&#128300;'
+      };
+
+      if (sections.length === 0) {
+        var fallback = desc.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
+        fallback = fallback.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline">$1</a>');
+        return '<p>' + fallback + '</p>';
+      }
+
+      if (sampleReport && !/^https?:\/\//.test(sampleReport)) sampleReport = '';
+
+      var html = '';
+
+      if (intro) {
+        html += '<div style="font-size:16px;line-height:1.8;color:var(--text);margin-bottom:24px;font-family:\'Domine\',serif">' + intro + '</div>';
+      }
+
+      var tabSections = sections.filter(function(s) { return s.title !== 'RESULTS' && s.title !== 'SAMPLE COLLECTION'; });
+      var metaSections = sections.filter(function(s) { return s.title === 'RESULTS' || s.title === 'SAMPLE COLLECTION'; });
+
+      if (tabSections.length > 0) {
+      html += '<div class="tk-tabs" style="margin-top:8px">';
+      html += '<div class="tk-tab-btns" style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:0;overflow-x:auto;-webkit-overflow-scrolling:touch">';
+
+      for (var t = 0; t < tabSections.length; t++) {
+        var active = t === 0 ? 'tk-active' : '';
+        var rawTitle = tabSections[t].title;
+        var markerNote = '';
+        var parenMatch = rawTitle.match(/\((.+?)\)/);
+        if (parenMatch) markerNote = parenMatch[1];
+        var label = rawTitle.split('(')[0].trim();
+        label = label.charAt(0) + label.slice(1).toLowerCase().replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+        if (markerNote) label += ' <span style="font-size:10px;opacity:.7">(' + markerNote + ')</span>';
+        html += '<button class="tk-tab-btn ' + active + '" onclick="switchTestKitTab(this,' + t + ')" style="padding:12px 18px;font-size:12px;font-family:\'Karla\',sans-serif;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:' + (t === 0 ? 'var(--gold)' : 'var(--muted)') + ';border:none;background:none;cursor:pointer;white-space:nowrap;border-bottom:2px solid ' + (t === 0 ? 'var(--gold)' : 'transparent') + ';margin-bottom:-2px;transition:all .2s">' + label + '</button>';
+      }
+      html += '</div>';
+
+      for (var t = 0; t < tabSections.length; t++) {
+        var s = tabSections[t];
+        var display = t === 0 ? 'block' : 'none';
+        html += '<div class="tk-tab-panel" data-tab="' + t + '" style="display:' + display + ';padding:20px 0">';
+
+        if (s.items.length > 0) {
+          var hasBullets = s.items.some(function(item) { return !(/^\d+\./).test(item); });
+          var hasNumbered = s.items.some(function(item) { return (/^\d+\./).test(item); });
+
+          if (hasNumbered) {
+            html += '<div style="display:flex;flex-direction:column;gap:16px">';
+            for (var j = 0; j < s.items.length; j++) {
+              var item = s.items[j];
+              var numMatch = item.match(/^(\d+)\.\s*(.*)/);
+              if (numMatch) {
+                html += '<div style="display:flex;gap:14px;align-items:flex-start">';
+                html += '<span style="flex-shrink:0;width:32px;height:32px;border-radius:50%;background:var(--gold-bg);color:var(--gold);font-family:\'Karla\',sans-serif;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">' + numMatch[1] + '</span>';
+                html += '<span style="font-size:14px;line-height:1.6;color:var(--text);font-family:\'Karla\',sans-serif;padding-top:5px">' + numMatch[2] + '</span>';
+                html += '</div>';
+              } else {
+                html += '<p style="font-size:14px;line-height:1.6;color:var(--muted);font-family:\'Karla\',sans-serif">' + item + '</p>';
+              }
+            }
+            html += '</div>';
+          } else {
+            var isTechSection = /TECHNOLOGY|METHODOLOGY/.test(s.title);
+            if (isTechSection) {
+              html += '<div style="display:grid;grid-template-columns:1fr;gap:12px">';
+              for (var j = 0; j < s.items.length; j++) {
+                var item = s.items[j];
+                var dashIdx = item.indexOf(' \u2014 ');
+                if (dashIdx === -1) dashIdx = item.indexOf(' — ');
+                if (dashIdx > 0) {
+                  var techName = item.substring(0, dashIdx);
+                  var techDesc = item.substring(dashIdx + 3);
+                  html += '<div style="background:var(--cream);padding:14px 16px;border-left:3px solid var(--gold)">';
+                  html += '<div style="font-size:13px;font-weight:700;color:var(--text);font-family:\'Karla\',sans-serif;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">' + techName + '</div>';
+                  html += '<div style="font-size:13px;color:var(--muted);font-family:\'Karla\',sans-serif;line-height:1.6">' + techDesc + '</div>';
+                  html += '</div>';
+                } else {
+                  html += '<div style="background:var(--cream);padding:14px 16px;border-left:3px solid var(--gold)">';
+                  html += '<div style="font-size:13px;color:var(--muted);font-family:\'Karla\',sans-serif;line-height:1.6">' + item + '</div>';
+                  html += '</div>';
+                }
+              }
+              html += '</div>';
+            } else {
+              html += '<div style="display:flex;flex-wrap:wrap;gap:8px">';
+              for (var j = 0; j < s.items.length; j++) {
+                html += '<span style="display:inline-block;background:var(--cream);border:1px solid var(--border);padding:6px 14px;font-size:13px;font-family:\'Karla\',sans-serif;color:var(--text);line-height:1.4">' + s.items[j] + '</span>';
+              }
+              html += '</div>';
+            }
+          }
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+      }
+
+      if (metaSections.length > 0 || sampleReport) {
+        html += '<div style="display:grid;grid-template-columns:1fr;gap:12px;margin-top:20px">';
+        for (var m = 0; m < metaSections.length; m++) {
+          var ms = metaSections[m];
+          var icon = ms.title === 'SAMPLE COLLECTION' ? '&#128230;' : '&#128197;';
+          var val = ms.items.join(', ');
+          html += '<div style="display:flex;align-items:center;gap:12px;background:var(--cream);padding:14px 16px;border:1px solid var(--border)">';
+          html += '<span style="font-size:20px">' + icon + '</span>';
+          html += '<div><div style="font-size:11px;font-family:\'Karla\',sans-serif;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:2px">' + ms.title + '</div>';
+          html += '<div style="font-size:14px;font-family:\'Karla\',sans-serif;color:var(--text)">' + val + '</div></div>';
+          html += '</div>';
+        }
+        if (sampleReport) {
+          html += '<a href="' + sampleReport + '" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;background:var(--gold-bg);padding:14px 16px;border:1px solid var(--gold-light);text-decoration:none;transition:background .2s" onmouseover="this.style.background=\'var(--gold)\';this.querySelector(\'.sr-text\').style.color=\'#fff\'" onmouseout="this.style.background=\'var(--gold-bg)\';this.querySelector(\'.sr-text\').style.color=\'var(--text)\'">';
+          html += '<span style="font-size:20px">&#128196;</span>';
+          html += '<div class="sr-text" style="transition:color .2s"><div style="font-size:11px;font-family:\'Karla\',sans-serif;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:2px">SAMPLE REPORT</div>';
+          html += '<div style="font-size:14px;font-family:\'Karla\',sans-serif;color:var(--text)">View a sample report PDF &rarr;</div></div>';
+          html += '</a>';
+        }
+        html += '</div>';
+      }
+
+      return html;
     }
 
     // Shipping note — update if price qualifies
