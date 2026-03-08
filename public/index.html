@@ -22,7 +22,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--gold:#ab8c52;--gold-light:#c4a86e;--gold-bg:#f5edd8;--cream:#faf8f4;--white:#fff;--text:#1a1a1a;--muted:#666;--light-text:#999;--border:#e5e0d8;--red-bg:#c45040}
-body{background:var(--white);color:var(--text);font-family:'Inter',sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{background:var(--white);color:var(--text);font-family:'Inter',sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:var(--gold);text-decoration:none}
 img{max-width:100%;display:block}
 button{cursor:pointer;border:none;background:none;font-family:inherit}
@@ -69,7 +69,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 @keyframes trustScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 
 /* Section Headings */
-.section{padding:60px 24px}
+.section{padding:60px 24px;overflow:hidden}
 .section-header{text-align:center;margin-bottom:36px}
 .section-header h3{font-size:clamp(20px,3vw,28px);font-family:'Domine',serif;font-weight:700;color:var(--text);letter-spacing:.5px}
 .section-header p{font-size:15px;color:var(--muted);margin-top:8px;font-family:'Karla',sans-serif}
@@ -82,7 +82,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 .intro p{font-size:15px;color:var(--muted);line-height:1.8;font-family:'Karla',sans-serif}
 
 /* Product Row */
-.product-row{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:0 24px 20px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.product-row{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:0 24px 20px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;max-width:100%;box-sizing:border-box}
 .product-row::-webkit-scrollbar{height:6px}
 .product-row::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
 .product-card{flex:0 0 220px;scroll-snap-align:start;text-decoration:none;color:var(--text);transition:transform .2s}
