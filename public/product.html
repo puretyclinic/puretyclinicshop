@@ -505,6 +505,26 @@ function switchTestKitTab(btn, idx) {
   btn.classList.add('tk-active');
 }
 
+function switchAnalyteCategory(btn, idx) {
+  var panels = document.querySelectorAll('.analyte-panel');
+  var btns = document.querySelectorAll('.analyte-cat-btn');
+  for (var i = 0; i < panels.length; i++) {
+    panels[i].style.display = 'none';
+  }
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].style.border = '1px solid var(--border)';
+    btns[i].style.background = 'transparent';
+    btns[i].style.color = 'var(--muted)';
+    btns[i].classList.remove('analyte-active');
+  }
+  var panel = document.querySelector('.analyte-panel[data-acat="' + idx + '"]');
+  if (panel) panel.style.display = 'flex';
+  btn.style.border = '1px solid var(--gold)';
+  btn.style.background = 'var(--gold-bg)';
+  btn.style.color = 'var(--gold)';
+  btn.classList.add('analyte-active');
+}
+
 // ====== Cart Drawer ======
 function openCart(){
   document.getElementById('cartOverlay').classList.add('open');
@@ -679,6 +699,15 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       }
     } else {
       descEl.innerHTML = '<p>No description available.</p>';
+    }
+
+    if (p.analytes && p.category === 'Testing & Diagnostics') {
+      try {
+        var analytesData = typeof p.analytes === 'string' ? JSON.parse(p.analytes) : p.analytes;
+        if (analytesData && Object.keys(analytesData).length > 0) {
+          descEl.innerHTML += renderAnalytesSection(analytesData);
+        }
+      } catch(e) {}
     }
 
     function renderTestKitDescription(desc) {
@@ -856,6 +885,39 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
         html += '</div>';
       }
 
+      return html;
+    }
+
+    function renderAnalytesSection(data) {
+      var categories = Object.keys(data);
+      var totalCount = 0;
+      categories.forEach(function(c) { totalCount += data[c].length; });
+
+      var html = '<div style="margin-top:32px;border-top:2px solid var(--border);padding-top:24px">';
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">';
+      html += '<h3 style="margin:0;font-size:18px;font-family:\'Domine\',serif;color:var(--text)">Analytes Tested</h3>';
+      html += '<span style="font-size:13px;font-family:\'Karla\',sans-serif;color:var(--gold);font-weight:600">' + totalCount + ' markers</span>';
+      html += '</div>';
+
+      html += '<div class="analytes-cats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">';
+      for (var ci = 0; ci < categories.length; ci++) {
+        var catName = categories[ci];
+        html += '<button class="analyte-cat-btn' + (ci === 0 ? ' analyte-active' : '') + '" onclick="switchAnalyteCategory(this,' + ci + ')" style="padding:8px 14px;font-size:11px;font-family:\'Karla\',sans-serif;font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:1px solid ' + (ci === 0 ? 'var(--gold)' : 'var(--border)') + ';background:' + (ci === 0 ? 'var(--gold-bg)' : 'transparent') + ';color:' + (ci === 0 ? 'var(--gold)' : 'var(--muted)') + ';cursor:pointer;transition:all .2s">' + catName + ' <span style="font-size:10px;opacity:.7">(' + data[catName].length + ')</span></button>';
+      }
+      html += '</div>';
+
+      for (var ci = 0; ci < categories.length; ci++) {
+        var catName = categories[ci];
+        var items = data[catName];
+        var display = ci === 0 ? 'flex' : 'none';
+        html += '<div class="analyte-panel" data-acat="' + ci + '" style="display:' + display + ';flex-wrap:wrap;gap:6px;padding:8px 0">';
+        for (var ai = 0; ai < items.length; ai++) {
+          html += '<span style="display:inline-block;background:var(--cream);border:1px solid var(--border);padding:5px 12px;font-size:12px;font-family:\'Karla\',sans-serif;color:var(--text);line-height:1.4">' + items[ai] + '</span>';
+        }
+        html += '</div>';
+      }
+
+      html += '</div>';
       return html;
     }
 

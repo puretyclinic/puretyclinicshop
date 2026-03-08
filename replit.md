@@ -87,6 +87,14 @@ An AI-powered chat assistant is embedded on all customer-facing pages (`public/c
 
 Total suggested daily budget: $125/day
 
+## Test Kit Products (IDs 120-126)
+
+7 US BioTek diagnostic test kits with structured data:
+- **DB column `analytes`**: JSON object mapping category names to arrays of marker names
+- **Product-specific images**: Each kit has unique product images from US BioTek (not generic DBS Kit)
+- **Product page rendering**: `renderAnalytesSection()` in product.html displays categorized analyte lists with switchable category buttons below the main description tabs
+- Kits: GI Standard (120), 96 IgG4 Food Sensitivity (121), EndoInsight PLUS (122), MycoToxin (123), NutriStat Basic (124), 62 Organic Acids (125), All-Tox/MOE-Tox (126)
+
 ## Workflow
 - **Start application**: `node server.js` on port 5000 (webview)
 

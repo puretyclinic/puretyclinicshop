@@ -42,6 +42,7 @@ db.exec(`
     category TEXT,
     image_urls TEXT,
     stock_status TEXT DEFAULT 'in_stock' CHECK(stock_status IN ('in_stock','low_stock','out_of_stock')),
+    analytes TEXT,
     proprietary INTEGER DEFAULT 0,
     source_url TEXT,
     created_at TEXT DEFAULT (datetime('now')),
