@@ -12,6 +12,8 @@ const fetch = require('node-fetch');
 const db = require('./db');
 const emailSender = require('./email-sender');
 const googleAds = require('./google-ads');
+const ai = require('./ai');
+ai.setDb(db);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -767,6 +769,163 @@ app.get('/sitemap.xml', (req, res) => {
   res.set('Content-Type', 'application/xml');
   res.send(xml);
 });
+
+// ─── Chat Widget API ─────────────────────────────────────────
+app.post('/api/chat', async (req, res) => {
+  try {
+    const { message, sessionId, page, history } = req.body;
+    if (!message || typeof message !== 'string') return res.status(400).json({ error: 'Message required' });
+    const cleanMsg = message.trim().substring(0, 500);
+    if (!cleanMsg) return res.status(400).json({ error: 'Empty message' });
+
+    const products = db.prepare('SELECT id, name, description, price, category, image_urls, stock_status FROM purety_products WHERE stock_status != ? ORDER BY name').all('out_of_stock');
+    const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
+
+    const productContext = products.map(p => {
+      const desc = (p.description || '').substring(0, 80);
+      return `- ${p.name} ($${parseFloat(p.price||0).toFixed(2)}, ${p.category}) [ID:${p.id}] ${desc}`;
+    }).join('\n');
+
+    const systemPrompt = `You are the Purety Clinic Shop assistant. You help customers find the right health products from Dr. Jonathan & Dena Birch's curated line of doctor-formulated supplements, children's remedies, and diagnostic testing kits based in Santa Barbara, CA.
+
+ABOUT PURETY CLINIC:
+- Founded by Dr. Jonathan Birch (holistic physician) and Dena Birch
+- Specializes in children's health, gut health, immune support, and diagnostic testing
+- Products are doctor-formulated with clinically-informed dosing
+- Safe, clean formulations for both kids and adults
+- Ships from the U.S., free shipping on orders $120+
+
+PRODUCT CATEGORIES: ${categories.join(', ')}
+
+AVAILABLE PRODUCTS:
+${productContext}
+
+KEY PRODUCTS TO HIGHLIGHT:
+- Children's Home Health Care Kit ($320) - comprehensive kit with Dr. Dena's proprietary herbal formulas
+- Individual children's remedies (~$40 each) - fever, cough, congestion, ear, tummy formulas
+- Food Sensitivity Test ($275) - 209 foods IgG4 panel
+- Complete Wellness Panel ($2,031) - comprehensive diagnostic testing
+- Kids vitamins and supplements ($20-30) - daily wellness essentials
+
+RULES:
+1. Be warm, knowledgeable, and concise (2-3 sentences max per response)
+2. Recommend specific products when relevant - include the product name and price
+3. When recommending products, include the product ID in this format so the system can show cards: [PRODUCT:id]
+4. Never diagnose or prescribe - suggest products and encourage consulting their healthcare provider
+5. If asked about something outside your scope, direct them to the contact page
+6. For checkout/order issues, direct to contact page or email
+7. Always mention that products are doctor-formulated when relevant
+8. Suggest follow-up questions to keep the conversation helpful
+
+Respond in JSON format: {"reply": "your message", "productIds": [array of product IDs to show as cards], "suggestions": ["follow-up question 1", "follow-up question 2"]}`;
+
+    const conversationContext = (history || []).slice(-6).map(m => `${m.role}: ${m.content}`).join('\n');
+    const userPrompt = conversationContext ? `${conversationContext}\nuser: ${cleanMsg}` : cleanMsg;
+
+    const aiAvailable = await ai.isAIAvailableAsync();
+
+    let reply, productIds = [], suggestions = [];
+
+    if (aiAvailable) {
+      const raw = await ai.aiCall(systemPrompt, userPrompt, { maxTokens: 400, temperature: 0.6 });
+      if (raw) {
+        try {
+          let cleaned = raw.trim();
+          if (cleaned.startsWith('```')) cleaned = cleaned.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
+          const parsed = JSON.parse(cleaned);
+          reply = parsed.reply || raw;
+          productIds = parsed.productIds || [];
+          suggestions = parsed.suggestions || [];
+        } catch {
+          reply = raw.replace(/\[PRODUCT:\d+\]/g, '').trim();
+          const idMatches = raw.match(/\[PRODUCT:(\d+)\]/g);
+          if (idMatches) productIds = idMatches.map(m => parseInt(m.match(/\d+/)[0]));
+        }
+      }
+    }
+
+    if (!reply) {
+      const result = getSmartFallback(cleanMsg, products, categories);
+      reply = result.reply;
+      productIds = result.productIds;
+      suggestions = result.suggestions;
+    }
+
+    const matchedProducts = productIds.length > 0
+      ? products.filter(p => productIds.includes(p.id)).slice(0, 3)
+      : [];
+
+    if (sessionId) {
+      try {
+        db.prepare(`INSERT INTO purety_chat_sessions (id, messages, page) VALUES (?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET messages = ?, page = ?, updated_at = datetime('now')`)
+          .run(sessionId, JSON.stringify([...(history||[]).slice(-20), { role: 'user', content: cleanMsg }, { role: 'assistant', content: reply }]),
+               page || '/', JSON.stringify([...(history||[]).slice(-20), { role: 'user', content: cleanMsg }, { role: 'assistant', content: reply }]), page || '/');
+      } catch(e) {}
+    }
+
+    res.json({ reply, products: matchedProducts, suggestions: suggestions.slice(0, 3) });
+  } catch (err) {
+    console.error('[chat] Error:', err.message);
+    res.status(500).json({ reply: "I'm having a moment — please try again or browse our products directly!", suggestions: ["Show me your best sellers", "Tell me about testing kits"] });
+  }
+});
+
+function getSmartFallback(msg, products, categories) {
+  const lower = msg.toLowerCase();
+  let reply = '';
+  let productIds = [];
+  let suggestions = [];
+
+  if (/kid|child|children|baby|infant|pediatric/i.test(lower)) {
+    const kids = products.filter(p => /children|kids|kid/i.test(p.category) || /children|kids|child/i.test(p.name));
+    reply = "We have an amazing line of children's health products, all formulated by Dr. Dena Birch! Our Children's Home Health Care Kit is the most comprehensive option, and we also have individual remedies for specific needs like fever, cough, and tummy troubles.";
+    productIds = kids.slice(0, 3).map(p => p.id);
+    suggestions = ["Tell me about the Children's Health Kit", "What individual remedies do you have?", "Are these safe for toddlers?"];
+  } else if (/test|testing|diagnostic|panel|sensitivity|food.*test/i.test(lower)) {
+    const tests = products.filter(p => /testing|diagnostic/i.test(p.category));
+    reply = "Our diagnostic testing kits let you get lab-quality insights from home. The Food Sensitivity Test checks 209 foods, and our Complete Wellness Panel gives you a comprehensive health picture. All tests are processed by certified labs.";
+    productIds = tests.slice(0, 3).map(p => p.id);
+    suggestions = ["How does the food sensitivity test work?", "What's included in the wellness panel?", "How long do results take?"];
+  } else if (/vitamin|supplement|daily/i.test(lower)) {
+    const vitamins = products.filter(p => /vitamin|supplement/i.test(p.category) || /vitamin/i.test(p.name));
+    reply = "Our vitamins and supplements are doctor-formulated with clinically-informed dosing. We have options for both kids and adults, all made with clean, safe ingredients.";
+    productIds = vitamins.slice(0, 3).map(p => p.id);
+    suggestions = ["What vitamins do you recommend for kids?", "Do you have immune support options?", "What's your best seller?"];
+  } else if (/gut|digest|probiotic|stomach|tummy/i.test(lower)) {
+    const gut = products.filter(p => /gut/i.test(p.category) || /gut|digest|probiotic/i.test(p.name));
+    reply = "Gut health is foundational to overall wellness! We carry doctor-selected probiotics, digestive support, and gut health formulas. Dr. Birch emphasizes gut health as a cornerstone of his practice.";
+    productIds = gut.slice(0, 3).map(p => p.id);
+    suggestions = ["What probiotic do you recommend?", "Help with digestive issues", "Tell me about gut health for kids"];
+  } else if (/immune|cold|flu|sick/i.test(lower)) {
+    const immune = products.filter(p => /immune/i.test(p.category) || /immune/i.test(p.name));
+    reply = "Immune support is one of our specialties! We have both daily maintenance formulas and acute support options, all doctor-formulated for maximum effectiveness.";
+    productIds = immune.slice(0, 3).map(p => p.id);
+    suggestions = ["Best immune support for kids?", "Daily immune maintenance", "What do you recommend for cold season?"];
+  } else if (/shipping|ship|deliver/i.test(lower)) {
+    reply = "We ship from the U.S. with free shipping on orders over $120! Standard shipping typically arrives in 3-5 business days. You can check our shipping page for full details.";
+    suggestions = ["What's your return policy?", "Help me find a product", "Tell me about your testing kits"];
+  } else if (/price|cost|expensive|cheap|afford|budget/i.test(lower)) {
+    reply = "Our products range from everyday essentials starting around $20 for kids' vitamins, to comprehensive testing panels. The Children's Home Health Care Kit at $320 is our most popular bundle and offers the best value for families.";
+    suggestions = ["What's your most affordable option?", "Tell me about the children's kit", "Do you offer bundles?"];
+  } else if (/hello|hi|hey|help|start/i.test(lower)) {
+    reply = "Welcome to Purety Clinic Shop! I can help you find the right supplements, learn about our diagnostic tests, or answer questions about Dr. Birch's formulations. What are you looking for today?";
+    suggestions = ["What's best for kids' health?", "Tell me about your testing kits", "Help me find the right supplement"];
+  } else {
+    const searchTerms = lower.split(/\s+/).filter(w => w.length > 3);
+    const matches = products.filter(p => searchTerms.some(t => (p.name || '').toLowerCase().includes(t) || (p.description || '').toLowerCase().includes(t) || (p.category || '').toLowerCase().includes(t)));
+    if (matches.length > 0) {
+      reply = `I found some products that might be what you're looking for! Here are my top recommendations:`;
+      productIds = matches.slice(0, 3).map(p => p.id);
+      suggestions = ["Tell me more about this product", "What else do you recommend?", "Help me with something else"];
+    } else {
+      reply = "I'd love to help you find the right product! We specialize in children's health, diagnostic testing, gut health, immune support, and doctor-formulated supplements. What health goal are you working toward?";
+      suggestions = ["What's best for kids' health?", "Tell me about your testing kits", "Browse all categories"];
+    }
+  }
+
+  return { reply, productIds, suggestions };
+}
 
 // ─── SPA fallback for sub-routes ─────────────────────────────
 // FMT routes DISABLED Mar 6 2026 per Chase directive

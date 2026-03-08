@@ -184,6 +184,17 @@ db.exec(`
   );
 `);
 
+// ─── Chat Sessions ───────────────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_chat_sessions (
+    id TEXT PRIMARY KEY,
+    messages TEXT DEFAULT '[]',
+    page TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+
 console.log('[purety-db] Database initialized at', DB_PATH);
 
 module.exports = db;

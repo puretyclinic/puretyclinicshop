@@ -40,8 +40,19 @@ A standalone Node.js/Express server for Purety Clinic — includes an e-commerce
 - `GOOGLE_ADS_REFRESH_TOKEN` — Google Ads OAuth refresh token
 - `GOOGLE_ADS_CUSTOMER_ID` — Google Ads customer ID (no dashes)
 
+## Chat Widget
+
+An AI-powered chat assistant is embedded on all customer-facing pages (`public/chat-widget.js`). It:
+- Recommends products based on customer questions
+- Shows product cards with images, prices, and links
+- Provides follow-up suggestion buttons
+- Works with AI (Gemini/OpenAI/Anthropic) when an API key is configured, or falls back to smart keyword-matching
+- Stores chat sessions in `purety_chat_sessions` table
+- To enable AI: set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` in env/settings
+
 ## API Endpoints
 
+- `POST /api/chat` — Chat widget endpoint (accepts message, returns reply + product cards + suggestions)
 - `GET /api/health` — Health check
 - `GET/POST /api/products` — Product listing and creation
 - `GET/PUT/DELETE /api/products/:id` — Product management
