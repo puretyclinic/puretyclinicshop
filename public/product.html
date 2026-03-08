@@ -651,7 +651,9 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       if(p.description.indexOf('<') !== -1){
         descEl.innerHTML = p.description;
       } else {
-        descEl.innerHTML = '<p>' + p.description.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>') + '</p>';
+        var txt = p.description.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
+        txt = txt.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline">$1</a>');
+        descEl.innerHTML = '<p>' + txt + '</p>';
       }
     } else {
       descEl.innerHTML = '<p>No description available.</p>';
