@@ -644,8 +644,8 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
     var price = parseFloat(p.price) || 0;
     document.getElementById('productPrice').textContent = '$' + price.toFixed(2);
 
-    // Volume deals
-    if(price >= 10){
+    // Volume deals (hide for test kits)
+    if(price >= 10 && p.category !== 'Testing & Diagnostics'){
       var vol = document.getElementById('volumeDeals');
       var opts = document.getElementById('volumeOptions');
       var save2 = (price * 2 * 0.05).toFixed(2);
