@@ -169,7 +169,7 @@ app.get('/reviews.html', (req, res) => res.redirect(301, '/'));
 app.get('/checkout.html', (req, res) => res.redirect(301, '/cart.html'));
 
 // ─── Static Files ────────────────────────────────────────────
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', etag: true }));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0, etag: false }));
 
 // ─── Health Check ────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
