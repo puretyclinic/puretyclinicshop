@@ -377,8 +377,8 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
       discount = Math.round(subtotal * PROMO_CODES[activePromo] * 100) / 100;
     }
     var afterDiscount = subtotal - discount;
-    var shipping = afterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_RATE;
-    var total = afterDiscount + shipping;
+    var shipping = (afterDiscount <= 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD) ? 0 : SHIPPING_RATE;
+    var total = Math.max(0, afterDiscount + shipping);
     document.getElementById('subtotal').textContent = formatPrice(subtotal);
 
     // Show/hide discount row
@@ -472,8 +472,8 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
       discount = Math.round(subtotal * PROMO_CODES[activePromo] * 100) / 100;
     }
     var afterDiscount = subtotal - discount;
-    var shipping = afterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_RATE;
-    var total = afterDiscount + shipping;
+    var shipping = (afterDiscount <= 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD) ? 0 : SHIPPING_RATE;
+    var total = Math.max(0, afterDiscount + shipping);
 
     // Save order to DB
     var btn = document.getElementById('coSubmit');
