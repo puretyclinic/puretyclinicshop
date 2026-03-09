@@ -461,12 +461,15 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
       }
     });
 
-    if(cartParts.length === 0){
-      alert('These items are not available for online checkout. Please contact us to place an order.');
+    if(cartParts.length === 0 && unmapped.length > 0){
+      if(confirm('Diagnostic test kits are ordered directly through Purety Clinic. Would you like to contact us to place your order?')){
+        window.location.href = '/contact.html';
+      }
       return;
     }
     if(unmapped.length > 0){
-      alert('Note: ' + unmapped.join(', ') + ' must be ordered separately. Redirecting to checkout for the remaining items.');
+      var keepTests = !confirm('Note: ' + unmapped.join(', ') + ' will need to be ordered separately through Purety Clinic.\n\nClick OK to continue checkout for your other items, or Cancel to go back and adjust your cart.');
+      if(keepTests) return;
     }
 
     var shopifyUrl = 'https://' + SHOPIFY_DOMAIN + '/cart/' + cartParts.join(',');
