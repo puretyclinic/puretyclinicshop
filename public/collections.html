@@ -452,8 +452,13 @@ function subscribeNL(e) {
   fetch('/api/products')
     .then(function(r) { return r.json(); })
     .then(function(products) {
+      var crossList = { 42: ["Children's Health"] };
       if (filterCat) {
-        var filtered = products.filter(function(p) { return p.category === filterCat; });
+        var filtered = products.filter(function(p) {
+          if (p.category === filterCat) return true;
+          if (crossList[p.id] && crossList[p.id].indexOf(filterCat) !== -1) return true;
+          return false;
+        });
         var meta = categoryMeta[filterCat] || {};
         document.querySelector('.page-header h2').textContent = filterCat;
         document.querySelector('.page-header p').textContent = meta.desc || filtered.length + ' products curated by Dr. Birch.';
@@ -491,6 +496,12 @@ function subscribeNL(e) {
         var cat = p.category || 'General';
         if (!categories[cat]) categories[cat] = [];
         categories[cat].push(p);
+        if (crossList[p.id]) {
+          crossList[p.id].forEach(function(xCat) {
+            if (!categories[xCat]) categories[xCat] = [];
+            categories[xCat].push(p);
+          });
+        }
       });
 
       var sorted = Object.keys(categories).sort(function(a, b) {

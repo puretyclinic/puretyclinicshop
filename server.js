@@ -145,7 +145,7 @@ app.get('/collections.html', (req, res) => {
     html = html.replace(/<meta property="og:url" content="https:\/\/purety\.cash\.bot\/collections\.html">/,'');
     html = html.replace(/<meta property="og:title" content="Collections[^"]*">/,'');
     html = html.replace(/<meta property="og:description" content="Browse health[^"]*">/,'');
-    const metaTags = `\n<link rel="canonical" href="https://purety.cash.bot/collections.html?cat=${encodeURIComponent(cat)}">\n<meta name="description" content="Shop ${safeCat} products from Purety Clinic. ${count.c} doctor-curated items available.">\n<meta property="og:title" content="${safeCat} — Purety Clinic">\n<meta property="og:description" content="Shop ${safeCat} products from Purety Clinic. Curated by Dr. Jonathan Birch.">\n<meta property="og:url" content="https://purety.cash.bot/collections.html?cat=${encodeURIComponent(cat)}">\n`;
+    const metaTags = `\n<link rel="canonical" href="https://purety.cash.bot/collections.html?cat=${encodeURIComponent(cat)}">\n<meta name="description" content="Shop ${safeCat} products from Purety Clinic. ${count.c} doctor-curated items available.">\n<meta property="og:title" content="${safeCat} — Purety Clinic">\n<meta property="og:description" content="Shop ${safeCat} products from Purety Clinic. Curated by Dr. Dena and Dr. Jonathan Birch.">\n<meta property="og:url" content="https://purety.cash.bot/collections.html?cat=${encodeURIComponent(cat)}">\n`;
     html = html.replace('</title>', `</title>${metaTags}`);
     res.send(html);
   } catch (e) {
