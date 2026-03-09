@@ -13,7 +13,9 @@ const db = require('./db');
 const emailSender = require('./email-sender');
 const googleAds = require('./google-ads');
 const ai = require('./ai');
+const shopifySync = require('./shopify-sync');
 ai.setDb(db);
+shopifySync.setDb(db);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -971,6 +973,64 @@ function getSmartFallback(msg, products, categories) {
 
   return { reply, productIds, suggestions };
 }
+
+// ─── Shopify OAuth & Sync ────────────────────────────────────
+app.get('/api/shopify/connect', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  const host = req.get('host');
+  const protocol = req.get('x-forwarded-proto') || req.protocol;
+  const redirectUri = `${protocol}://${host}/api/shopify/callback`;
+  const url = shopifySync.getOAuthUrl(redirectUri);
+  if (!url) return res.status(400).json({ error: 'SHOPIFY_STORE_DOMAIN not set' });
+  res.redirect(url);
+});
+
+app.get('/api/shopify/callback', async (req, res) => {
+  const { code, state } = req.query;
+  if (!code) return res.status(400).send('Missing code parameter');
+  try {
+    const host = req.get('host');
+    const protocol = req.get('x-forwarded-proto') || req.protocol;
+    const redirectUri = `${protocol}://${host}/api/shopify/callback`;
+    const token = await shopifySync.exchangeCodeForToken(code, redirectUri);
+    res.send(`<html><body style="font-family:sans-serif;padding:40px;text-align:center"><h1>Shopify Connected!</h1><p>Access token saved. You can close this window.</p><p><a href="/api/shopify/sync?pw=${ADMIN_PW}">Run first sync now</a></p></body></html>`);
+  } catch (e) {
+    console.error('[shopify] OAuth callback error:', e.message);
+    res.status(500).send(`<html><body style="font-family:sans-serif;padding:40px"><h1>Connection Failed</h1><p>${e.message}</p></body></html>`);
+  }
+});
+
+app.get('/api/shopify/test', async (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  const result = await shopifySync.testConnection();
+  res.json(result);
+});
+
+app.get('/api/shopify/sync', async (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  console.log('[shopify] Manual sync triggered');
+  const result = await shopifySync.syncInventory();
+  console.log('[shopify] Sync result:', JSON.stringify(result));
+  res.json(result);
+});
+
+app.post('/api/shopify/token', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  const { token } = req.body;
+  if (!token) return res.status(400).json({ error: 'Token required' });
+  shopifySync.saveAccessToken(token);
+  res.json({ success: true, message: 'Token saved' });
+});
+
+app.post('/api/shopify/secret', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  const { secret } = req.body;
+  if (!secret) return res.status(400).json({ error: 'Secret required' });
+  try {
+    db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('shopify_client_secret', ?, datetime('now'))").run(secret);
+    res.json({ success: true, message: 'Client secret saved' });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
 
 // ─── SPA fallback for sub-routes ─────────────────────────────
 // FMT routes DISABLED Mar 6 2026 per Chase directive

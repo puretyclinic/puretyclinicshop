@@ -1,0 +1,197 @@
+const fetch = require('node-fetch');
+const crypto = require('crypto');
+
+const SHOPIFY_STORE_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN || '';
+const SHOPIFY_ACCESS_TOKEN = process.env.SHOPIFY_ACCESS_TOKEN || '';
+const SHOPIFY_CLIENT_ID = '3f438e934b93b60d87c04f7414cc5be7';
+const SHOPIFY_CLIENT_SECRET = process.env.SHOPIFY_CLIENT_SECRET || '';
+const SCOPES = 'read_products,read_inventory';
+
+let _db = null;
+
+function setDb(db) { _db = db; }
+
+function getStoreDomain() {
+  if (_db) {
+    try {
+      const row = _db.prepare("SELECT value FROM settings WHERE key = 'shopify_store_domain'").get();
+      if (row && row.value) return row.value;
+    } catch(e) {}
+  }
+  return SHOPIFY_STORE_DOMAIN;
+}
+
+function getAccessToken() {
+  if (_db) {
+    try {
+      const row = _db.prepare("SELECT value FROM settings WHERE key = 'shopify_access_token'").get();
+      if (row && row.value) return row.value;
+    } catch(e) {}
+  }
+  return SHOPIFY_ACCESS_TOKEN;
+}
+
+function saveAccessToken(token) {
+  if (!_db) return;
+  try {
+    _db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('shopify_access_token', ?, datetime('now'))").run(token);
+  } catch(e) { console.error('[shopify] Failed to save token:', e.message); }
+}
+
+function getOAuthUrl(redirectUri) {
+  const domain = getStoreDomain();
+  if (!domain) return null;
+  const nonce = crypto.randomBytes(16).toString('hex');
+  if (_db) {
+    try {
+      _db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('shopify_oauth_nonce', ?, datetime('now'))").run(nonce);
+    } catch(e) {}
+  }
+  return `https://${domain}/admin/oauth/authorize?client_id=${SHOPIFY_CLIENT_ID}&scope=${SCOPES}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${nonce}`;
+}
+
+async function exchangeCodeForToken(code, redirectUri) {
+  const domain = getStoreDomain();
+  if (!domain) throw new Error('Store domain not set');
+  const clientSecret = SHOPIFY_CLIENT_SECRET || getClientSecretFromDb();
+  if (!clientSecret) throw new Error('Client secret not available');
+
+  const resp = await fetch(`https://${domain}/admin/oauth/access_token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      client_id: SHOPIFY_CLIENT_ID,
+      client_secret: clientSecret,
+      code: code
+    })
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`Token exchange failed: ${resp.status} ${text}`);
+  }
+
+  const data = await resp.json();
+  if (data.access_token) {
+    saveAccessToken(data.access_token);
+    return data.access_token;
+  }
+  throw new Error('No access_token in response');
+}
+
+function getClientSecretFromDb() {
+  if (!_db) return '';
+  try {
+    const row = _db.prepare("SELECT value FROM settings WHERE key = 'shopify_client_secret'").get();
+    return row ? row.value : '';
+  } catch(e) { return ''; }
+}
+
+async function shopifyAdminGet(endpoint) {
+  const domain = getStoreDomain();
+  const token = getAccessToken();
+  if (!domain || !token) throw new Error('Shopify not configured');
+
+  const url = `https://${domain}/admin/api/2024-01/${endpoint}`;
+  const resp = await fetch(url, {
+    headers: { 'X-Shopify-Access-Token': token, 'Content-Type': 'application/json' }
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`Shopify API ${resp.status}: ${text}`);
+  }
+  return resp.json();
+}
+
+async function fetchAllProducts() {
+  let allProducts = [];
+  let url = 'products.json?limit=250';
+  while (url) {
+    const data = await shopifyAdminGet(url);
+    if (data.products) allProducts = allProducts.concat(data.products);
+    url = null;
+  }
+  return allProducts;
+}
+
+async function syncInventory() {
+  if (!getAccessToken()) return { success: false, error: 'No Shopify access token' };
+  if (!getStoreDomain()) return { success: false, error: 'No store domain' };
+
+  try {
+    const shopifyProducts = await fetchAllProducts();
+    let synced = 0, skipped = 0, errors = 0;
+
+    if (!_db) return { success: false, error: 'No database' };
+
+    const localProducts = _db.prepare('SELECT id, name, price, stock_status FROM purety_products').all();
+
+    for (const sp of shopifyProducts) {
+      const variant = sp.variants && sp.variants[0];
+      if (!variant) continue;
+
+      const shopifyTitle = (sp.title || '').toLowerCase().trim();
+      const match = localProducts.find(lp => {
+        const localName = (lp.name || '').toLowerCase().trim();
+        return localName === shopifyTitle ||
+               localName.includes(shopifyTitle) ||
+               shopifyTitle.includes(localName);
+      });
+
+      if (!match) { skipped++; continue; }
+
+      try {
+        let stockStatus = 'in_stock';
+        if (variant.inventory_quantity !== undefined && variant.inventory_quantity !== null) {
+          if (variant.inventory_quantity <= 0) stockStatus = 'out_of_stock';
+          else if (variant.inventory_quantity <= 10) stockStatus = 'low_stock';
+        }
+
+        _db.prepare('UPDATE purety_products SET stock_status = ?, updated_at = datetime(\'now\') WHERE id = ?')
+          .run(stockStatus, match.id);
+
+        if (variant.inventory_quantity !== undefined) {
+          _db.prepare(`INSERT INTO purety_inventory (product_id, current_stock, last_restock) 
+            VALUES (?, ?, datetime('now'))
+            ON CONFLICT(product_id) DO UPDATE SET current_stock = ?, last_restock = datetime('now')`)
+            .run(match.id, variant.inventory_quantity, variant.inventory_quantity);
+        }
+
+        synced++;
+      } catch (e) {
+        errors++;
+        console.error(`[shopify] Error syncing ${sp.title}:`, e.message);
+      }
+    }
+
+    const result = {
+      success: true,
+      shopify_products: shopifyProducts.length,
+      synced,
+      skipped,
+      errors,
+      timestamp: new Date().toISOString()
+    };
+
+    try {
+      _db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('shopify_last_sync', ?, datetime('now'))")
+        .run(JSON.stringify(result));
+    } catch(e) {}
+
+    return result;
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
+async function testConnection() {
+  try {
+    const data = await shopifyAdminGet('shop.json');
+    return { connected: true, shop: data.shop ? data.shop.name : 'Connected' };
+  } catch (e) {
+    return { connected: false, error: e.message };
+  }
+}
+
+module.exports = { setDb, syncInventory, testConnection, getOAuthUrl, exchangeCodeForToken, saveAccessToken, getAccessToken, getStoreDomain };
