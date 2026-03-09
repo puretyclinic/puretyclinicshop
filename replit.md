@@ -33,15 +33,17 @@ A standalone Node.js/Express server for Purety Clinic — includes an e-commerce
 - `NOTIFY_EMAIL` — Notification recipient email
 - `CASHBOT_WEBHOOK` — Webhook URL for iMessage alerts via cash.bot
 - `DB_PATH` — Custom SQLite database path
-- `PAYPAL_BUSINESS` — PayPal business email for checkout (default: rebootbase@icloud.com)
+- `SHOPIFY_STORE_DOMAIN` — Shopify store domain (puretyclinicshop.myshopify.com)
+- `SHOPIFY_ACCESS_TOKEN` — Shopify Admin API access token
 - `GOOGLE_ADS_CLIENT_ID` — Google Ads OAuth client ID
 - `GOOGLE_ADS_CLIENT_SECRET` — Google Ads OAuth client secret
 - `GOOGLE_ADS_DEVELOPER_TOKEN` — Google Ads developer token
 - `GOOGLE_ADS_REFRESH_TOKEN` — Google Ads OAuth refresh token
 - `GOOGLE_ADS_CUSTOMER_ID` — Google Ads customer ID (no dashes)
 
-## Shopify Inventory Sync
+## Shopify Integration
 
+### Inventory Sync
 - **Module**: `shopify-sync.js` — syncs stock status and prices from Shopify storefront
 - **Method**: Public storefront API (`puretyclinicshop.com/products.json`) — no authentication needed
 - **Matched**: 110 of 118 Shopify products matched to local DB products by fuzzy name matching
@@ -49,6 +51,14 @@ A standalone Node.js/Express server for Purety Clinic — includes an e-commerce
 - **Test**: `GET /api/shopify/test?pw=BIRCH` — connection test
 - **Status**: `GET /api/shopify/status?pw=BIRCH` — last sync info
 - **Data synced**: stock_status (in_stock/out_of_stock) and price updates from Shopify variant data
+
+### Shopify Checkout
+- **Flow**: Cart → CHECKOUT button → redirect to `puretyclinicshop.com/cart/{variant_id}:{qty},...`
+- **Variant map**: `settings.shopify_variant_map` stores local product ID → Shopify variant ID mapping (110 products)
+- **API**: `GET /api/shopify/variants` — returns variant map for cart.html
+- **Promo codes**: If a promo code is active, it's passed as `?discount=CODE` in the Shopify URL (Shopify must have matching discount configured)
+- **Unmapped products**: US BioTek test kits (IDs 120-127) are not on Shopify; users get an alert to contact for ordering
+- **No modal**: Checkout button redirects directly to Shopify — no name/email modal needed (Shopify collects customer info)
 
 ## Chat Widget
 
@@ -75,8 +85,8 @@ An AI-powered chat assistant is embedded on all customer-facing pages (`public/c
 - `POST /api/fmt-request` — FMT consultation (DISABLED Mar 2026)
 - `GET /api/subscribers` — Newsletter subscribers (admin)
 - `POST /api/subscribe` — Newsletter signup
-- `POST /api/orders` — Create checkout order
-- `POST /api/paypal-ipn` — PayPal IPN webhook
+- `POST /api/orders` — Create checkout order (internal tracking)
+- `GET /api/shopify/variants` — Shopify variant ID map for checkout redirect
 - `GET/POST /api/ads` — Ad draft management (admin)
 - `GET/PUT/DELETE /api/ads/:id` — Individual ad draft CRUD (admin)
 - `GET /api/ads/export/google` — Export ads in Google Ads API v18 format (admin)

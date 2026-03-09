@@ -211,7 +211,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
       <button class="btn-checkout" id="checkoutBtn">CHECKOUT</button>
       <a href="/" class="btn-continue">Continue Shopping</a>
     </div>
-    <p class="paypal-note">Secure checkout &mdash; all major cards accepted</p>
+    <p class="paypal-note">You'll complete your purchase on our Shopify store</p>
     <div style="display:flex;justify-content:center;gap:20px;margin-top:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-family:'Karla',sans-serif">
       <span>&#128274; Secure Payment</span>
       <span>&#128230; Ships in 2-5 Days</span>
@@ -226,21 +226,6 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   </div>
 </main>
 
-<!-- Checkout Modal -->
-<div id="checkoutModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:none;align-items:center;justify-content:center">
-  <div style="background:var(--white);padding:32px;max-width:420px;width:90%;position:relative">
-    <button onclick="document.getElementById('checkoutModal').style.display='none'" style="position:absolute;top:12px;right:16px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--light-text)">&times;</button>
-    <h3 style="font-size:20px;color:var(--gold);margin-bottom:4px;font-family:'Domine',serif">Complete Your Order</h3>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:20px;font-family:'Karla',sans-serif">We'll send your order confirmation and shipping details to this email.</p>
-    <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:4px;font-family:'Karla',sans-serif">Full Name</label>
-    <input type="text" id="coName" placeholder="Dr. Jane Smith" style="width:100%;padding:12px;border:1px solid var(--border);font-size:15px;font-family:'Karla',sans-serif;margin-bottom:14px">
-    <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:4px;font-family:'Karla',sans-serif">Email Address</label>
-    <input type="email" id="coEmail" placeholder="jane@clinic.com" style="width:100%;padding:12px;border:1px solid var(--border);font-size:15px;font-family:'Karla',sans-serif;margin-bottom:20px">
-    <div id="coError" style="color:#c44;font-size:13px;margin-bottom:12px;display:none;font-family:'Karla',sans-serif"></div>
-    <button id="coSubmit" style="width:100%;background:var(--gold);color:var(--white);padding:14px;border:none;font-size:14px;font-family:'Karla',sans-serif;font-weight:600;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:background .2s">COMPLETE ORDER</button>
-    <p style="text-align:center;font-size:11px;color:var(--light-text);margin-top:10px;font-family:'Karla',sans-serif">Secure checkout &mdash; 256-bit SSL encryption</p>
-  </div>
-</div>
 
 <!-- Footer -->
 <footer class="footer">
@@ -283,8 +268,13 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   var STORAGE_KEY = 'purety_cart';
   var FREE_SHIPPING_THRESHOLD = 100;
   var SHIPPING_RATE = 8.95;
+  var SHOPIFY_DOMAIN = 'puretyclinicshop.com';
   var PROMO_CODES = { 'WELCOME10': 0.10, 'TESTPENNY': 'penny' };
   var activePromo = null;
+  var shopifyVariants = {};
+  var variantsLoaded = false;
+
+  fetch('/api/shopify/variants').then(function(r){ return r.json(); }).then(function(d){ shopifyVariants = d; variantsLoaded = true; }).catch(function(){ variantsLoaded = true; });
 
   function getCart(){
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
@@ -454,87 +444,38 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   function checkout(){
     var cart = getCart();
     if(cart.length === 0) return;
-    // Show checkout modal
-    var modal = document.getElementById('checkoutModal');
-    modal.style.display = 'flex';
-    document.getElementById('coName').focus();
-  }
 
-  // Handle modal submit
-  document.getElementById('coSubmit').addEventListener('click', function(){
-    var name = document.getElementById('coName').value.trim();
-    var email = document.getElementById('coEmail').value.trim();
-    var errEl = document.getElementById('coError');
-    if(!name || !email || !email.includes('@')){
-      errEl.textContent = 'Please enter your name and a valid email.';
-      errEl.style.display = 'block';
+    if(!variantsLoaded){
+      alert('Still loading checkout data. Please try again in a moment.');
       return;
     }
-    errEl.style.display = 'none';
-    var cart = getCart();
-    var subtotal = cart.reduce(function(s,i){ return s + (i.price * i.qty); }, 0);
-    var discount = 0;
-    var pennyMode = false;
-    if(activePromo && PROMO_CODES[activePromo]){
-      if(PROMO_CODES[activePromo] === 'penny'){
-        discount = subtotal;
-        pennyMode = true;
-      } else {
-        discount = Math.round(subtotal * PROMO_CODES[activePromo] * 100) / 100;
-      }
-    }
-    var afterDiscount = subtotal - discount;
-    var shipping = (afterDiscount <= 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD) ? 0 : SHIPPING_RATE;
-    var total = pennyMode ? 0.01 : Math.max(0, afterDiscount + shipping);
 
-    // Save order to DB
-    var btn = document.getElementById('coSubmit');
-    btn.textContent = 'Processing...';
-    btn.disabled = true;
-    fetch('/api/orders', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({
-        name: name,
-        email: email,
-        items: JSON.stringify(cart.map(function(i){ return {id:i.id, qty:i.qty, price:i.price}; })),
-        total: total,
-        promo: activePromo || ''
-      })
-    }).then(function(r){ return r.json(); }).then(function(data){
-      if(data.ok){
-        if(total <= 0){
-          saveCart([]);
-          window.location.href = '/thank-you.html';
-          return;
-        }
-        var itemNames = cart.map(function(i){ return i.name + (i.qty > 1 ? ' x' + i.qty : ''); }).join(', ');
-        var ppBusiness = data.paypal_business || 'rebootbase%40icloud.com';
-        var notifyUrl = window.location.origin + '/api/paypal-ipn';
-        var url = 'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick'
-          + '&business=' + encodeURIComponent(ppBusiness)
-          + '&item_name=' + encodeURIComponent('Purety Clinic Shop — ' + itemNames)
-          + '&amount=' + total.toFixed(2)
-          + '&currency_code=USD'
-          + '&return=' + encodeURIComponent(window.location.origin + '/thank-you.html')
-          + '&cancel_return=' + encodeURIComponent(window.location.origin + '/cart.html')
-          + '&notify_url=' + encodeURIComponent(notifyUrl)
-          + '&no_shipping=0'
-          + '&shipping=' + shipping.toFixed(2);
-        window.location.href = url;
+    var cartParts = [];
+    var unmapped = [];
+    cart.forEach(function(item){
+      var variantId = shopifyVariants[String(item.id)];
+      if(variantId){
+        cartParts.push(variantId + ':' + item.qty);
       } else {
-        errEl.textContent = 'Error saving order. Please try again.';
-        errEl.style.display = 'block';
-        btn.textContent = 'COMPLETE ORDER';
-        btn.disabled = false;
+        unmapped.push(item.name);
       }
-    }).catch(function(){
-      errEl.textContent = 'Connection error. Please try again.';
-      errEl.style.display = 'block';
-      btn.textContent = 'COMPLETE ORDER';
-      btn.disabled = false;
     });
-  });
+
+    if(cartParts.length === 0){
+      alert('These items are not available for online checkout. Please contact us to place an order.');
+      return;
+    }
+    if(unmapped.length > 0){
+      alert('Note: ' + unmapped.join(', ') + ' must be ordered separately. Redirecting to checkout for the remaining items.');
+    }
+
+    var shopifyUrl = 'https://' + SHOPIFY_DOMAIN + '/cart/' + cartParts.join(',');
+    if(activePromo && activePromo !== 'TESTPENNY'){
+      shopifyUrl += '?discount=' + activePromo;
+    }
+    saveCart([]);
+    window.location.href = shopifyUrl;
+  }
 
   function clearCart(){
     if(!confirm('Remove all items from your cart?')) return;

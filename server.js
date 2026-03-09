@@ -994,6 +994,13 @@ app.get('/api/shopify/status', (req, res) => {
   res.json(shopifySync.getStatus());
 });
 
+app.get('/api/shopify/variants', (req, res) => {
+  try {
+    const row = db.prepare("SELECT value FROM settings WHERE key = 'shopify_variant_map'").get();
+    res.json(row ? JSON.parse(row.value) : {});
+  } catch(e) { res.json({}); }
+});
+
 // ─── SPA fallback for sub-routes ─────────────────────────────
 // FMT routes DISABLED Mar 6 2026 per Chase directive
 app.get('/fmt', (req, res) => res.redirect('/'));
