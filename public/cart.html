@@ -283,7 +283,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   var STORAGE_KEY = 'purety_cart';
   var FREE_SHIPPING_THRESHOLD = 100;
   var SHIPPING_RATE = 8.95;
-  var PROMO_CODES = { 'WELCOME10': 0.10, 'TEST99': 0.99 };
+  var PROMO_CODES = { 'WELCOME10': 0.10, 'TESTPENNY': 'penny' };
   var activePromo = null;
 
   function getCart(){
@@ -373,12 +373,18 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     itemsEl.innerHTML = html;
 
     var discount = 0;
+    var pennyMode = false;
     if(activePromo && PROMO_CODES[activePromo]){
-      discount = Math.round(subtotal * PROMO_CODES[activePromo] * 100) / 100;
+      if(PROMO_CODES[activePromo] === 'penny'){
+        discount = subtotal;
+        pennyMode = true;
+      } else {
+        discount = Math.round(subtotal * PROMO_CODES[activePromo] * 100) / 100;
+      }
     }
     var afterDiscount = subtotal - discount;
     var shipping = (afterDiscount <= 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD) ? 0 : SHIPPING_RATE;
-    var total = Math.max(0, afterDiscount + shipping);
+    var total = pennyMode ? 0.01 : Math.max(0, afterDiscount + shipping);
     document.getElementById('subtotal').textContent = formatPrice(subtotal);
 
     // Show/hide discount row
@@ -468,12 +474,18 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     var cart = getCart();
     var subtotal = cart.reduce(function(s,i){ return s + (i.price * i.qty); }, 0);
     var discount = 0;
+    var pennyMode = false;
     if(activePromo && PROMO_CODES[activePromo]){
-      discount = Math.round(subtotal * PROMO_CODES[activePromo] * 100) / 100;
+      if(PROMO_CODES[activePromo] === 'penny'){
+        discount = subtotal;
+        pennyMode = true;
+      } else {
+        discount = Math.round(subtotal * PROMO_CODES[activePromo] * 100) / 100;
+      }
     }
     var afterDiscount = subtotal - discount;
     var shipping = (afterDiscount <= 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD) ? 0 : SHIPPING_RATE;
-    var total = Math.max(0, afterDiscount + shipping);
+    var total = pennyMode ? 0.01 : Math.max(0, afterDiscount + shipping);
 
     // Save order to DB
     var btn = document.getElementById('coSubmit');
@@ -537,7 +549,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     if(PROMO_CODES[code]){
       activePromo = code;
       msg.style.color = '#3a8a2e';
-      msg.textContent = 'Code applied! ' + Math.round(PROMO_CODES[code]*100) + '% off your order.';
+      msg.textContent = PROMO_CODES[code] === 'penny' ? 'Test code applied! Total: $0.01' : 'Code applied! ' + Math.round(PROMO_CODES[code]*100) + '% off your order.';
       render();
     } else {
       activePromo = null;
