@@ -977,10 +977,10 @@ function getSmartFallback(msg, products, categories) {
 // ─── Shopify OAuth & Sync ────────────────────────────────────
 app.get('/api/shopify/connect', (req, res) => {
   if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
-  const host = req.get('host');
   const protocol = req.get('x-forwarded-proto') || req.protocol;
-  const redirectUri = `${protocol}://${host}/api/shopify/callback`;
-  const url = shopifySync.getOAuthUrl(redirectUri);
+  const host = req.get('host');
+  const baseUrl = `${protocol}://${host}`;
+  const url = shopifySync.getOAuthUrl(baseUrl);
   if (!url) return res.status(400).json({ error: 'SHOPIFY_STORE_DOMAIN not set' });
   res.redirect(url);
 });
@@ -989,11 +989,11 @@ app.get('/api/shopify/callback', async (req, res) => {
   const { code, state } = req.query;
   if (!code) return res.status(400).send('Missing code parameter');
   try {
-    const host = req.get('host');
     const protocol = req.get('x-forwarded-proto') || req.protocol;
-    const redirectUri = `${protocol}://${host}/api/shopify/callback`;
-    const token = await shopifySync.exchangeCodeForToken(code, redirectUri);
-    res.send(`<html><body style="font-family:sans-serif;padding:40px;text-align:center"><h1>Shopify Connected!</h1><p>Access token saved. You can close this window.</p><p><a href="/api/shopify/sync?pw=${ADMIN_PW}">Run first sync now</a></p></body></html>`);
+    const host = req.get('host');
+    const baseUrl = `${protocol}://${host}`;
+    const token = await shopifySync.exchangeCodeForToken(code, baseUrl);
+    res.send(`<html><body style="font-family:sans-serif;padding:40px;text-align:center"><h1>Shopify Connected!</h1><p>Access token saved successfully.</p><p><a href="/api/shopify/sync?pw=${ADMIN_PW}">Run first sync now</a></p></body></html>`);
   } catch (e) {
     console.error('[shopify] OAuth callback error:', e.message);
     res.status(500).send(`<html><body style="font-family:sans-serif;padding:40px"><h1>Connection Failed</h1><p>${e.message}</p></body></html>`);
@@ -1030,6 +1030,11 @@ app.post('/api/shopify/secret', (req, res) => {
     db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('shopify_client_secret', ?, datetime('now'))").run(secret);
     res.json({ success: true, message: 'Client secret saved' });
   } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/shopify/status', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  res.json(shopifySync.getStatus());
 });
 
 // ─── SPA fallback for sub-routes ─────────────────────────────
