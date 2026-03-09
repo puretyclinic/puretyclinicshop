@@ -40,6 +40,16 @@ A standalone Node.js/Express server for Purety Clinic — includes an e-commerce
 - `GOOGLE_ADS_REFRESH_TOKEN` — Google Ads OAuth refresh token
 - `GOOGLE_ADS_CUSTOMER_ID` — Google Ads customer ID (no dashes)
 
+## Shopify Inventory Sync
+
+- **Module**: `shopify-sync.js` — syncs stock status and prices from Shopify storefront
+- **Method**: Public storefront API (`puretyclinicshop.com/products.json`) — no authentication needed
+- **Matched**: 110 of 118 Shopify products matched to local DB products by fuzzy name matching
+- **Sync trigger**: `GET /api/shopify/sync?pw=BIRCH` — manual sync
+- **Test**: `GET /api/shopify/test?pw=BIRCH` — connection test
+- **Status**: `GET /api/shopify/status?pw=BIRCH` — last sync info
+- **Data synced**: stock_status (in_stock/out_of_stock) and price updates from Shopify variant data
+
 ## Chat Widget
 
 An AI-powered chat assistant is embedded on all customer-facing pages (`public/chat-widget.js`). It:
