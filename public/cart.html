@@ -283,7 +283,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   var STORAGE_KEY = 'purety_cart';
   var FREE_SHIPPING_THRESHOLD = 100;
   var SHIPPING_RATE = 8.95;
-  var PROMO_CODES = { 'WELCOME10': 0.10 };
+  var PROMO_CODES = { 'WELCOME10': 0.10, 'TESTFREE': 1.00 };
   var activePromo = null;
 
   function getCart(){
@@ -491,7 +491,11 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
       })
     }).then(function(r){ return r.json(); }).then(function(data){
       if(data.ok){
-        // Redirect to PayPal with item description
+        if(total <= 0){
+          saveCart([]);
+          window.location.href = '/thank-you.html';
+          return;
+        }
         var itemNames = cart.map(function(i){ return i.name + (i.qty > 1 ? ' x' + i.qty : ''); }).join(', ');
         var ppBusiness = data.paypal_business || 'rebootbase%40icloud.com';
         var notifyUrl = window.location.origin + '/api/paypal-ipn';
