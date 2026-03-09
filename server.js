@@ -509,7 +509,7 @@ app.get('/api/orders', (req, res) => {
 app.post('/api/orders', (req, res) => {
   try {
     const { name, email, items, total, promo } = req.body;
-    if (!name || !email || !items || !total) return res.status(400).json({ error: 'Missing fields' });
+    if (!name || !email || !items || total === undefined || total === null) return res.status(400).json({ error: 'Missing fields' });
     // Upsert customer
     let customer = db.prepare('SELECT id FROM purety_customers WHERE email = ?').get(email);
     if (!customer) {
