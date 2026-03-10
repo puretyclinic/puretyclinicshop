@@ -155,11 +155,18 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 .share-row .copy-link{font-size:13px;padding:4px 8px;color:var(--gold);font-family:'Karla',sans-serif;text-decoration:underline}
 
 /* Accordion details */
-.product-accordion{border-top:1px solid var(--border);padding:12px 0 0;margin-top:4px}
-.product-accordion summary{cursor:pointer;font-size:14px;font-family:'Karla',sans-serif;color:var(--text);font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
-.product-accordion summary .icon{color:var(--gold);font-size:16px}
-.product-accordion .acc-body{padding:12px 0 4px;font-size:13px;font-family:'Karla',sans-serif;color:var(--muted);line-height:1.7}
-.product-accordion .acc-body p+p{margin-top:8px}
+.product-accordions{margin-top:16px}
+.product-accordion{border-top:1px solid var(--border);padding:0}
+.product-accordion summary{cursor:pointer;font-size:15px;font-family:'Karla',sans-serif;color:var(--text);font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.product-accordion summary::-webkit-details-marker{display:none}
+.product-accordion summary .icon{color:var(--text);font-size:18px;font-weight:300;transition:transform .2s}
+.product-accordion[open] summary .icon{transform:rotate(45deg)}
+.product-accordion .acc-body{padding:0 0 16px;font-size:14px;font-family:'Karla',sans-serif;color:var(--muted);line-height:1.7}
+.product-accordion .acc-body p{margin-bottom:10px}
+.product-accordion .acc-body p:last-child{margin-bottom:0}
+.product-accordion .acc-body ul,.product-accordion .acc-body ol{margin:6px 0 10px 20px}
+.product-accordion .acc-body li{margin-bottom:4px}
+.product-accordion .acc-body strong{color:var(--text)}
 
 /* Related / FBT / Recent sections */
 .related-section{max-width:960px;width:100%;margin:0 auto;padding:0 20px 40px}
@@ -333,13 +340,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
         <button onclick="shareProduct('pinterest')" title="Pin on Pinterest">P</button>
         <button onclick="shareProduct('copy')" id="copyLinkBtn" class="copy-link" title="Copy link">Copy link</button>
       </div>
-      <details class="product-accordion">
-        <summary>Shipping & Returns <span class="icon">+</span></summary>
-        <div class="acc-body">
-          <p>Orders ship within 1-2 business days from Santa Barbara, CA. Standard delivery: 3-7 business days. Free shipping on orders over $100.</p>
-          <p>Not satisfied? Contact us within 30 days for a full refund on unopened items. We stand behind every product.</p>
-        </div>
-      </details>
+      <div class="product-accordions" id="productAccordions"></div>
     </div>
   </div>
 </div>
@@ -684,21 +685,63 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       }
     }).catch(function(){});
 
-    // Description
+    // Description — if sections exist, show short description above accordions
     var descEl = document.getElementById('productDesc');
-    if(p.description){
-      var isTestKit = p.category === 'Testing & Diagnostics' && /CATEGORIES TESTED|TESTING TECHNOLOGY|SAMPLE COLLECTION|MARKERS|HOW IT WORKS/.test(p.description);
-      if(isTestKit){
-        descEl.innerHTML = renderTestKitDescription(p.description);
-      } else if(p.description.indexOf('<') !== -1){
-        descEl.innerHTML = p.description;
-      } else {
-        var txt = p.description.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
-        txt = txt.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline">$1</a>');
-        descEl.innerHTML = '<p>' + txt + '</p>';
+    var accEl = document.getElementById('productAccordions');
+    var hasSections = p.sections && p.sections.length > 0;
+    var isTestKit = p.category === 'Testing & Diagnostics' && /CATEGORIES TESTED|TESTING TECHNOLOGY|SAMPLE COLLECTION|MARKERS|HOW IT WORKS/.test(p.description || '');
+
+    if(isTestKit){
+      descEl.innerHTML = renderTestKitDescription(p.description);
+    } else if(hasSections){
+      var descSection = null;
+      var otherSections = [];
+      for(var si = 0; si < p.sections.length; si++){
+        if(p.sections[si].section_title === 'Description') descSection = p.sections[si];
+        else otherSections.push(p.sections[si]);
       }
+      if(descSection && descSection.section_content){
+        descEl.innerHTML = descSection.section_content;
+      } else if(p.description){
+        if(p.description.indexOf('<') !== -1) descEl.innerHTML = p.description;
+        else descEl.innerHTML = '<p>' + p.description.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>') + '</p>';
+      } else {
+        descEl.innerHTML = '<p>No description available.</p>';
+      }
+      var accHTML = '';
+      for(var ai = 0; ai < otherSections.length; ai++){
+        var sec = otherSections[ai];
+        accHTML += '<details class="product-accordion">'
+          + '<summary>' + esc(sec.section_title) + ' <span class="icon">+</span></summary>'
+          + '<div class="acc-body">' + sec.section_content + '</div>'
+          + '</details>';
+      }
+      if(!otherSections.some(function(s){ return /shipping/i.test(s.section_title); })){
+        accHTML += '<details class="product-accordion">'
+          + '<summary>Shipping &amp; Returns <span class="icon">+</span></summary>'
+          + '<div class="acc-body">'
+          + '<p>Orders ship within 1-2 business days from Santa Barbara, CA. Standard delivery: 3-7 business days. Free shipping on orders over $100.</p>'
+          + '<p>Not satisfied? Contact us within 30 days for a full refund on unopened items. We stand behind every product.</p>'
+          + '</div></details>';
+      }
+      accEl.innerHTML = accHTML;
     } else {
-      descEl.innerHTML = '<p>No description available.</p>';
+      if(p.description){
+        if(p.description.indexOf('<') !== -1) descEl.innerHTML = p.description;
+        else {
+          var txt = p.description.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
+          txt = txt.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline">$1</a>');
+          descEl.innerHTML = '<p>' + txt + '</p>';
+        }
+      } else {
+        descEl.innerHTML = '<p>No description available.</p>';
+      }
+      accEl.innerHTML = '<details class="product-accordion">'
+        + '<summary>Shipping &amp; Returns <span class="icon">+</span></summary>'
+        + '<div class="acc-body">'
+        + '<p>Orders ship within 1-2 business days from Santa Barbara, CA. Standard delivery: 3-7 business days. Free shipping on orders over $100.</p>'
+        + '<p>Not satisfied? Contact us within 30 days for a full refund on unopened items. We stand behind every product.</p>'
+        + '</div></details>';
     }
 
     if (p.analytes && p.category === 'Testing & Diagnostics') {

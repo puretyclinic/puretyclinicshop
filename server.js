@@ -216,6 +216,11 @@ app.get('/api/products/:id', (req, res) => {
   try {
     const product = db.prepare('SELECT * FROM purety_products WHERE id = ?').get(req.params.id);
     if (!product) return res.status(404).json({ error: 'Product not found' });
+    const sections = db.prepare('SELECT section_title, section_content FROM purety_product_sections WHERE product_id = ? ORDER BY sort_order').all(req.params.id);
+    product.sections = sections.map(s => ({
+      section_title: s.section_title,
+      section_content: (s.section_content || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=/gi, ' data-removed=').replace(/javascript\s*:/gi, '')
+    }));
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.json(product);
   } catch (e) { res.status(500).json({ error: e.message }); }

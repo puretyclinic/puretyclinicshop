@@ -196,6 +196,19 @@ db.exec(`
   );
 `);
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_product_sections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    section_title TEXT NOT NULL,
+    section_content TEXT,
+    sort_order INTEGER DEFAULT 0,
+    FOREIGN KEY (product_id) REFERENCES purety_products(id),
+    UNIQUE(product_id, section_title)
+  );
+  CREATE INDEX IF NOT EXISTS idx_purety_product_sections_pid ON purety_product_sections(product_id);
+`);
+
 console.log('[purety-db] Database initialized at', DB_PATH);
 
 module.exports = db;

@@ -107,6 +107,16 @@ An AI-powered chat assistant is embedded on all customer-facing pages (`public/c
 
 Total suggested daily budget: $125/day
 
+## Product Sections (Accordions)
+
+Product detail pages display expandable accordion sections scraped from Shopify product pages:
+- **DB table**: `purety_product_sections` — stores section_title, section_content (HTML), sort_order per product_id
+- **Sections**: Description, Ingredients, Benefits, How to take, Shipping and returns (varies per product)
+- **Coverage**: 112 products have scraped sections (502 total); US BioTek test kits (120-127) and Dutch tests use their own description format
+- **API**: `GET /api/products/:id` includes `sections` array in response
+- **Rendering**: product.html shows Description content inline, other sections as expandable accordions; fallback Shipping & Returns accordion for products without Shopify sections
+- **Scraper**: `scrape-sections.js` — re-run to refresh sections from Shopify
+
 ## Test Kit Products (IDs 120-126)
 
 7 US BioTek diagnostic test kits with structured data:
