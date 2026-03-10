@@ -54,10 +54,10 @@ A standalone Node.js/Express server for Purety Clinic — includes an e-commerce
 
 ### Shopify Checkout
 - **Flow**: Cart → CHECKOUT button → redirect to `puretyclinicshop.com/cart/{variant_id}:{qty},...`
-- **Variant map**: `settings.shopify_variant_map` stores local product ID → Shopify variant ID mapping (110 products)
+- **Variant map**: `settings.shopify_variant_map` stores local product ID → Shopify variant ID mapping (120 products)
 - **API**: `GET /api/shopify/variants` — returns variant map for cart.html
 - **Promo codes**: If a promo code is active, it's passed as `?discount=CODE` in the Shopify URL (Shopify must have matching discount configured)
-- **Unmapped products**: US BioTek test kits (IDs 120-127) are not on Shopify; users get an alert to contact for ordering
+- **All products mapped**: 120 products including US BioTek test kits (IDs 120-127) now have Shopify variant IDs
 - **No modal**: Checkout button redirects directly to Shopify — no name/email modal needed (Shopify collects customer info)
 
 ## Chat Widget
