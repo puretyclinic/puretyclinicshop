@@ -643,7 +643,14 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
 
     // Price
     var price = parseFloat(p.price) || 0;
-    document.getElementById('productPrice').textContent = '$' + price.toFixed(2);
+    var comparePrice = parseFloat(p.compare_price) || 0;
+    var priceEl = document.getElementById('productPrice');
+    if(comparePrice > price){
+      var pctOff = Math.round((1 - price / comparePrice) * 100);
+      priceEl.innerHTML = '<span style="text-decoration:line-through;color:var(--light-text);font-weight:400;font-size:20px">$' + comparePrice.toFixed(2) + '</span> $' + price.toFixed(2) + ' <span style="background:#c45040;color:#fff;font-size:12px;font-family:Karla,sans-serif;padding:3px 8px;border-radius:3px;font-weight:700;vertical-align:middle;margin-left:6px">' + pctOff + '% OFF</span>';
+    } else {
+      priceEl.textContent = '$' + price.toFixed(2);
+    }
 
     // Volume deals (hide for test kits)
     if(price >= 10 && p.category !== 'Testing & Diagnostics'){

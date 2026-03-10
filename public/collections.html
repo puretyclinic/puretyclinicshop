@@ -472,7 +472,9 @@ function subscribeNL(e) {
         products.forEach(function(p) {
           var img = (p.image_urls || '').split(',')[0];
           var price = p.price ? '$' + Number(p.price).toFixed(2) : '';
-          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
+          var cmp = parseFloat(p.compare_price) || 0;
+          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
+          if (cmp > p.price) { var poff = Math.round((1 - p.price/cmp)*100); grid += '<span style="position:absolute;top:8px;left:8px;background:#c45040;color:#fff;font-size:11px;font-family:Karla,sans-serif;padding:3px 7px;border-radius:3px;font-weight:700;z-index:2">' + poff + '% OFF</span>'; }
           if (img) {
             grid += '<div style="aspect-ratio:1;overflow:hidden;background:var(--cream)"><img src="' + img + '" alt="' + esc(p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy"></div>';
           } else {
@@ -480,7 +482,8 @@ function subscribeNL(e) {
           }
           grid += '<div style="padding:12px">';
           grid += '<div style="font-family:\'Karla\',sans-serif;font-size:14px;font-weight:500;line-height:1.4;margin-bottom:6px">' + esc(p.name) + '</div>';
-          if (price) grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
+          if (cmp > p.price) { grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)"><span style="text-decoration:line-through;color:var(--light-text);font-weight:400;font-size:13px">$' + cmp.toFixed(2) + '</span> ' + price + '</div>'; }
+          else if (price) grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
           grid += '</div></a>';
         });
         grid += '</div>';
@@ -508,7 +511,9 @@ function subscribeNL(e) {
         filtered.forEach(function(p) {
           var img = (p.image_urls || '').split(',')[0];
           var price = p.price ? '$' + Number(p.price).toFixed(2) : '';
-          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
+          var cmp = parseFloat(p.compare_price) || 0;
+          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
+          if (cmp > p.price) { var poff = Math.round((1 - p.price/cmp)*100); grid += '<span style="position:absolute;top:8px;left:8px;background:#c45040;color:#fff;font-size:11px;font-family:Karla,sans-serif;padding:3px 7px;border-radius:3px;font-weight:700;z-index:2">' + poff + '% OFF</span>'; }
           if (img) {
             grid += '<div style="aspect-ratio:1;overflow:hidden;background:var(--cream)"><img src="' + img + '" alt="' + esc(p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy"></div>';
           } else {
@@ -516,7 +521,8 @@ function subscribeNL(e) {
           }
           grid += '<div style="padding:12px">';
           grid += '<div style="font-family:\'Karla\',sans-serif;font-size:14px;font-weight:500;line-height:1.4;margin-bottom:6px">' + esc(p.name) + '</div>';
-          if (price) grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
+          if (cmp > p.price) { grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)"><span style="text-decoration:line-through;color:var(--light-text);font-weight:400;font-size:13px">$' + cmp.toFixed(2) + '</span> ' + price + '</div>'; }
+          else if (price) grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
           grid += '</div></a>';
         });
         grid += '</div>';
