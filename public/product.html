@@ -168,6 +168,38 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 .product-accordion .acc-body li{margin-bottom:4px}
 .product-accordion .acc-body strong{color:var(--text)}
 
+/* Product Rich Content (below-the-fold) */
+.product-rich-content{max-width:1100px;margin:0 auto;padding:0 20px 40px}
+.prc-hero{text-align:center;padding:48px 24px;background:var(--cream);margin-bottom:40px}
+.prc-hero h2{font-size:clamp(22px,3.5vw,32px);font-family:'Domine',serif;color:var(--text);margin-bottom:12px;line-height:1.3}
+.prc-hero p{font-size:16px;color:var(--muted);font-family:'Karla',sans-serif;max-width:640px;margin:0 auto;line-height:1.7}
+.prc-important{text-align:center;padding:40px 24px;margin-bottom:40px}
+.prc-important h3{font-size:clamp(18px,3vw,24px);font-family:'Domine',serif;color:var(--text);margin-bottom:12px}
+.prc-important p{font-size:15px;color:var(--muted);font-family:'Karla',sans-serif;max-width:600px;margin:0 auto;line-height:1.7}
+.prc-columns{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-bottom:48px}
+.prc-col{text-align:center;padding:20px}
+.prc-col img{width:100px;height:100px;object-fit:contain;margin:0 auto 16px;display:block}
+.prc-col h4{font-size:16px;font-family:'Domine',serif;color:var(--gold);margin-bottom:10px}
+.prc-col p{font-size:14px;color:var(--muted);font-family:'Karla',sans-serif;line-height:1.7}
+.prc-split{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-bottom:48px;background:var(--cream);align-items:stretch}
+.prc-split-img{width:100%;height:100%;min-height:400px;object-fit:cover;display:block}
+.prc-split-text{padding:48px 40px;display:flex;flex-direction:column;justify-content:center}
+.prc-split-text h3{font-size:clamp(20px,3vw,26px);font-family:'Domine',serif;color:var(--text);margin-bottom:16px}
+.prc-split-text p{font-size:15px;color:var(--muted);font-family:'Karla',sans-serif;line-height:1.8;margin-bottom:14px}
+.prc-split-text .step-label{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-family:'Karla',sans-serif;font-weight:600;margin-bottom:6px}
+.prc-comparisons{margin-bottom:48px}
+.prc-comparisons h3{font-size:clamp(16px,2.5vw,20px);font-family:'Domine',serif;color:var(--text);text-align:center;margin-bottom:20px}
+.prc-comparisons img{max-width:700px;width:100%;margin:0 auto 32px;display:block}
+.prc-apf{text-align:center;padding:40px 24px;background:var(--cream);margin-bottom:48px}
+.prc-apf p{font-size:15px;color:var(--muted);font-family:'Karla',sans-serif;max-width:680px;margin:0 auto 20px;line-height:1.7}
+.prc-apf img{max-width:600px;width:100%;margin:0 auto;display:block}
+@media(max-width:768px){
+  .prc-columns{grid-template-columns:1fr}
+  .prc-split{grid-template-columns:1fr}
+  .prc-split-img{min-height:280px}
+  .prc-split-text{padding:32px 20px}
+}
+
 /* Related / FBT / Recent sections */
 .related-section{max-width:960px;width:100%;margin:0 auto;padding:0 20px 40px}
 .related-section h3{font-size:20px;color:var(--text);margin-bottom:16px;font-family:'Domine',serif}
@@ -344,6 +376,8 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     </div>
   </div>
 </div>
+
+<div id="productRichContent" class="product-rich-content" style="display:none"></div>
 
 <div id="relatedSection" class="related-section" style="display:none">
   <h3>You May Also Like</h3>
@@ -1164,6 +1198,61 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       clearTimeout(window._mcTimer);
       window._mcTimer = setTimeout(function(){ mc.style.transform = 'translateY(-100%)'; setTimeout(function(){ mc.style.display = 'none'; }, 300); }, 5000);
     });
+
+    // ── Product Rich Content (product-specific below-the-fold sections) ──
+    if (p.id === 37) {
+      var rc = document.getElementById('productRichContent');
+      rc.innerHTML = ''
+        + '<div class="prc-hero">'
+        + '<h2>A clinically tested solution for visibly diminishing fine lines and wrinkles</h2>'
+        + '<p>From the inventor of topical Vitamin C, an anti-aging routine for diminishing the appearance of fine lines and wrinkles and visibly firming your skin</p>'
+        + '</div>'
+        + '<div class="prc-important">'
+        + '<h3>The Most Important Ingredients for Anti-Aging</h3>'
+        + '<p>If you\'re looking to correct fine lines and wrinkles, visibly firm up your skin or brighten age spots, you need to be supplementing with three very important ingredients.</p>'
+        + '</div>'
+        + '<div class="prc-columns">'
+        + '<div class="prc-col">'
+        + '<img src="https://puretyclinicshop.com/cdn/shop/files/VitaminC.avif?crop=center&height=139&v=1751545226&width=139" alt="Vitamin C">'
+        + '<h4>Ingredient 1 — Vitamin C</h4>'
+        + '<p>Vitamin C plays a critical role in stimulating the production of collagen and elastin, which keep your skin firm, elastic and free of wrinkles. Without it, your body wouldn\'t be able to produce the building blocks that keep your skin healthy. Vitamin C also helps inhibit the production of tyrosine, which causes age spots and pigmentation. But stores of this critical vitamin are constantly being depleted, and most people don\'t get enough of it from their diet for its proven anti-aging benefits to be effective.</p>'
+        + '</div>'
+        + '<div class="prc-col">'
+        + '<img src="https://puretyclinicshop.com/cdn/shop/files/HyaluronicAcid.avif?crop=center&height=151&v=1751545621&width=151" alt="Hyaluronic Acid">'
+        + '<h4>Ingredient 2 — Hyaluronic Acid</h4>'
+        + '<p>Hyaluronic Acid is a substance your body produces naturally, and is responsible for keeping your skin hydrated. Hydration minimizes the appearance of fine lines and wrinkles, creates a plumping effect and gives the skin a radiant shine. But as you age, your body produces less hyaluronic acid and its reserves gradually deplete. If you\'re not replenishing those reserves, you lose hydration, leading to thinner, duller skin, with fine lines and wrinkles becoming more visible.</p>'
+        + '</div>'
+        + '<div class="prc-col">'
+        + '<img src="https://puretyclinicshop.com/cdn/shop/files/Olive_Leaf.avif?crop=center&height=141&v=1751545621&width=141" alt="Olive Leaf Extract">'
+        + '<h4>Ingredient 3 — Olive Leaf Extract</h4>'
+        + '<p>Olive Leaf Extract is a highly potent source of antioxidants. It soothes dry, irritated skin and adds protection against harmful free radicals. But its real power is the boosting effect it gives Vitamin C. When Vitamin C is combined with olive leaf extract and Vitamins A and E, the antioxidant protection factor is 7.5-8x higher than if Vitamin C were applied alone. But extracting the polyphenols from olive leaves requires an expensive and delicate process that few have been able to achieve.</p>'
+        + '</div>'
+        + '</div>'
+        + '<div class="prc-split">'
+        + '<img src="https://puretyclinicshop.com/cdn/shop/files/Image_03_46d65ecc-c446-49aa-80df-a4081293a0c4.webp?v=1751546062&width=558" alt="The 2-Step Superheal System" class="prc-split-img">'
+        + '<div class="prc-split-text">'
+        + '<h3>The 2-Step Superheal\u00AE Anti-Aging System</h3>'
+        + '<p>The 2-Step Superheal\u00AE System by Phyto-C is the most effective and clinically proven anti-aging regime*. There are two parts to the regime:</p>'
+        + '<p class="step-label">Step 1 — Prevent &amp; Correct</p>'
+        + '<p>The first step uses Superheal\u00AE O-Live Serum (Vitamins C &amp; Olive Leaf Extract) to visibly prevent and correct fine lines, wrinkles and age spots. With daily use, effects may be noticeable within 2-3 weeks, with even better results coming after at least 6-8 weeks.</p>'
+        + '<p class="step-label">Step 2 — Hydrate &amp; Rejuvenate</p>'
+        + '<p>The second step uses Superheal\u00AE O-Live Gel (Hyaluronic Acid &amp; Olive Leaf Extract) to soothe, hydrate and plump your skin. This fast-acting gel works within minutes to soothe dry, irritated skin and pull in moisture, giving the appearance of \u2018filled in\u2019 fine lines and wrinkles and glowing skin almost immediately.</p>'
+        + '<p>Together, these two steps provide both a long-term, corrective element to your regime, with a fast-acting, immediate benefit. This synergistic approach ensures you\'re working towards achieving more youthful, vibrant skin, without having to wait weeks to start seeing results.</p>'
+        + '</div>'
+        + '</div>'
+        + '<div class="prc-comparisons">'
+        + '<h3>How Superheal\u00AE O-Live Serum compares against other Vitamin C products</h3>'
+        + '<img src="https://puretyclinicshop.com/cdn/shop/files/Grupo_118_20a4e659-1fec-445f-80bf-7553de2f60b2.webp?crop=center&height=962&v=1751546484&width=750" alt="Vitamin C comparison chart" loading="lazy">'
+        + '<h3>How Superheal\u00AE O-Live Gel compares against other hyaluronic acid products</h3>'
+        + '<img src="https://puretyclinicshop.com/cdn/shop/files/Grupo_120_0e334139-dd39-45d7-9a1f-7e9161424e74.webp?crop=center&height=914&v=1751546884&width=750" alt="Hyaluronic Acid comparison chart" loading="lazy">'
+        + '</div>'
+        + '<div class="prc-apf">'
+        + '<p>In 2003, our founder Dr. Mostafa Omar discovered that combining olive leaf extract with vitamins A and E increased the antioxidant protection factor of Vitamin C by a factor of 7.5-8 times, as shown below.</p>'
+        + '<p>This image shows the antioxidant protection factor (APF) of various formulations having one or more of the following components: Vitamin C, Vitamin E, Vitamin A (Retinol), Olive Leaf Extract. It shows that the combination of Vitamin C, E, A and Olive Leaf Extracts provide the highest antioxidant protection. (US Patent # 6,743,449 B2)</p>'
+        + '<img src="https://puretyclinicshop.com/cdn/shop/files/Chart_e96c2c20-1b9f-4143-a5a9-deec0c959991.webp?crop=center&height=493&v=1751546977&width=750" alt="Antioxidant Protection Factor chart" loading="lazy">'
+        + '</div>';
+      rc.style.display = 'block';
+    }
 
     // ── Related Products ──
     fetch('/api/products')
