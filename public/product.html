@@ -660,7 +660,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
     document.title = p.name + ' — Purety Clinic Shop';
     var canon = document.querySelector('link[rel="canonical"]');
     if(!canon){ canon = document.createElement('link'); canon.rel = 'canonical'; document.head.appendChild(canon); }
-    canon.href = 'https://purety.cash.bot/product.html?id=' + p.id;
+    canon.href = 'https://puretyclinicshop.com/product.html?id=' + p.id;
     document.getElementById('productName').textContent = p.name;
     document.getElementById('stickyName').textContent = p.name + ' — $' + (parseFloat(p.price)||0).toFixed(2);
 
@@ -1112,12 +1112,12 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: p.name,
-      url: 'https://purety.cash.bot/product.html?id=' + p.id,
+      url: 'https://puretyclinicshop.com/product.html?id=' + p.id,
       description: (p.description || '').replace(/<[^>]*>/g, '').substring(0, 500),
       brand: { '@type': 'Brand', name: 'Purety Clinic' },
       offers: {
         '@type': 'Offer',
-        url: 'https://purety.cash.bot/product.html?id=' + p.id,
+        url: 'https://puretyclinicshop.com/product.html?id=' + p.id,
         price: price.toFixed(2),
         priceCurrency: 'USD',
         availability: status === 'in_stock' ? 'https://schema.org/InStock' : (status === 'low_stock' || status === 'limited') ? 'https://schema.org/LimitedAvailability' : 'https://schema.org/OutOfStock',
@@ -1131,7 +1131,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
     document.head.appendChild(ldScript);
 
     // BreadcrumbList JSON-LD
-    var bc = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: 'https://purety.cash.bot/' }, { '@type': 'ListItem', position: 2, name: p.category || 'Products', item: 'https://purety.cash.bot/collections.html' + (p.category ? '?cat=' + encodeURIComponent(p.category) : '') }, { '@type': 'ListItem', position: 3, name: p.name }] };
+    var bc = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: 'https://puretyclinicshop.com/' }, { '@type': 'ListItem', position: 2, name: p.category || 'Products', item: 'https://puretyclinicshop.com/collections.html' + (p.category ? '?cat=' + encodeURIComponent(p.category) : '') }, { '@type': 'ListItem', position: 3, name: p.name }] };
     var bcScript = document.createElement('script'); bcScript.type = 'application/ld+json'; bcScript.textContent = JSON.stringify(bc); document.head.appendChild(bcScript);
 
     // ── Quantity controls ──

@@ -87,13 +87,13 @@ app.get('/product.html', (req, res) => {
     const img = (product.image_urls || '').split(',')[0] || '';
     const price = parseFloat(product.price) || 0;
     html = html.replace('<title>Product — Purety Clinic Shop</title>', `<title>${name} — Purety Clinic Shop</title>`);
-    const metaTags = `\n<link rel="canonical" href="https://purety.cash.bot/product.html?id=${id}">\n<meta name="description" content="${desc}">\n<meta property="og:title" content="${name} — Purety Clinic">\n<meta property="og:description" content="${desc}">\n<meta property="og:type" content="product">\n<meta property="og:url" content="https://purety.cash.bot/product.html?id=${id}">\n` + (img ? `<meta property="og:image" content="${img}">\n` : '') + `<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${name} — Purety Clinic">\n<meta name="twitter:description" content="${desc}">\n`;
+    const metaTags = `\n<link rel="canonical" href="https://puretyclinicshop.com/product.html?id=${id}">\n<meta name="description" content="${desc}">\n<meta property="og:title" content="${name} — Purety Clinic">\n<meta property="og:description" content="${desc}">\n<meta property="og:type" content="product">\n<meta property="og:url" content="https://puretyclinicshop.com/product.html?id=${id}">\n` + (img ? `<meta property="og:image" content="${img}">\n` : '') + `<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${name} — Purety Clinic">\n<meta name="twitter:description" content="${desc}">\n`;
     const jsonLd = {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: product.name || '',
       description: (product.description || '').substring(0, 500),
-      url: `https://purety.cash.bot/product.html?id=${id}`,
+      url: `https://puretyclinicshop.com/product.html?id=${id}`,
       brand: { '@type': 'Brand', name: (product.name || '').includes("Doctor's Data") ? "Doctor's Data" : (product.name || '').includes("US BioTek") ? "US BioTek Laboratories" : 'Purety Clinic' },
       offers: {
         '@type': 'Offer',
@@ -140,12 +140,12 @@ app.get('/collections.html', (req, res) => {
     let html = fs.readFileSync(path.join(__dirname, 'public', 'collections.html'), 'utf8');
     const safeCat = cat.replace(/"/g, '&quot;').replace(/</g, '&lt;');
     html = html.replace('<title>Collections — Purety Clinic Shop</title>', `<title>${safeCat} — Purety Clinic Shop</title>`);
-    html = html.replace('<link rel="canonical" href="https://purety.cash.bot/collections.html">', '');
+    html = html.replace('<link rel="canonical" href="https://puretyclinicshop.com/collections.html">', '');
     html = html.replace(/<meta name="description" content="Browse diagnostic[^"]*">/,'');
     html = html.replace(/<meta property="og:url" content="https:\/\/purety\.cash\.bot\/collections\.html">/,'');
     html = html.replace(/<meta property="og:title" content="Collections[^"]*">/,'');
     html = html.replace(/<meta property="og:description" content="Browse health[^"]*">/,'');
-    const metaTags = `\n<link rel="canonical" href="https://purety.cash.bot/collections.html?cat=${encodeURIComponent(cat)}">\n<meta name="description" content="Shop ${safeCat} products from Purety Clinic. ${count.c} doctor-curated items available.">\n<meta property="og:title" content="${safeCat} — Purety Clinic">\n<meta property="og:description" content="Shop ${safeCat} products from Purety Clinic. Curated by Dr. Dena and Dr. Jonathan Birch.">\n<meta property="og:url" content="https://purety.cash.bot/collections.html?cat=${encodeURIComponent(cat)}">\n`;
+    const metaTags = `\n<link rel="canonical" href="https://puretyclinicshop.com/collections.html?cat=${encodeURIComponent(cat)}">\n<meta name="description" content="Shop ${safeCat} products from Purety Clinic. ${count.c} doctor-curated items available.">\n<meta property="og:title" content="${safeCat} — Purety Clinic">\n<meta property="og:description" content="Shop ${safeCat} products from Purety Clinic. Curated by Dr. Dena and Dr. Jonathan Birch.">\n<meta property="og:url" content="https://puretyclinicshop.com/collections.html?cat=${encodeURIComponent(cat)}">\n`;
     html = html.replace('</title>', `</title>${metaTags}`);
     res.send(html);
   } catch (e) {
@@ -799,23 +799,23 @@ app.get('/sitemap.xml', (req, res) => {
   const products = db.prepare('SELECT id, name FROM purety_products').all();
   const today = new Date().toISOString().split('T')[0];
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
-  xml += `  <url><loc>https://purety.cash.bot/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n`;
-  xml += `  <url><loc>https://purety.cash.bot/collections.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
-  xml += `  <url><loc>https://purety.cash.bot/bundles.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
-  xml += `  <url><loc>https://purety.cash.bot/practitioners.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>\n`;
-  xml += `  <url><loc>https://purety.cash.bot/about.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>\n`;
-  xml += `  <url><loc>https://purety.cash.bot/contact.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>\n`;
-  xml += `  <url><loc>https://purety.cash.bot/shipping.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>\n`;
+  xml += `  <url><loc>https://puretyclinicshop.com/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n`;
+  xml += `  <url><loc>https://puretyclinicshop.com/collections.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
+  xml += `  <url><loc>https://puretyclinicshop.com/bundles.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
+  xml += `  <url><loc>https://puretyclinicshop.com/practitioners.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>\n`;
+  xml += `  <url><loc>https://puretyclinicshop.com/about.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>\n`;
+  xml += `  <url><loc>https://puretyclinicshop.com/contact.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>\n`;
+  xml += `  <url><loc>https://puretyclinicshop.com/shipping.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>\n`;
   // thank-you.html excluded — noindex post-payment page
   // Category collection pages (SSR meta tags)
   const cats = db.prepare('SELECT DISTINCT category FROM purety_products WHERE category IS NOT NULL').all();
   cats.forEach(c => {
-    xml += `  <url><loc>https://purety.cash.bot/collections.html?cat=${encodeURIComponent(c.category)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
+    xml += `  <url><loc>https://puretyclinicshop.com/collections.html?cat=${encodeURIComponent(c.category)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
   });
   const testKitIds = new Set(db.prepare("SELECT id FROM purety_products WHERE category='Testing & Diagnostics'").all().map(r => r.id));
   products.forEach(p => {
     const prio = testKitIds.has(p.id) ? '0.9' : '0.7';
-    xml += `  <url><loc>https://purety.cash.bot/product.html?id=${p.id}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${prio}</priority></url>\n`;
+    xml += `  <url><loc>https://puretyclinicshop.com/product.html?id=${p.id}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${prio}</priority></url>\n`;
   });
   xml += '</urlset>';
   res.set('Content-Type', 'application/xml');

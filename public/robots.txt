@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://purety.cash.bot/sitemap.xml
+Sitemap: https://puretyclinicshop.com/sitemap.xml
