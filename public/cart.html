@@ -472,9 +472,9 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
       if(keepTests) return;
     }
 
-    var shopifyUrl = 'https://' + SHOPIFY_DOMAIN + '/cart/' + cartParts.join(',');
+    var shopifyUrl = 'https://' + SHOPIFY_DOMAIN + '/cart/' + cartParts.join(',') + '?_fd=0';
     if(activePromo && activePromo !== 'TESTPENNY'){
-      shopifyUrl += '?discount=' + activePromo;
+      shopifyUrl += '&discount=' + activePromo;
     }
     saveCart([]);
     window.location.href = shopifyUrl;
