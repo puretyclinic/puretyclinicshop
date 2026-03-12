@@ -170,6 +170,12 @@ app.get('/returns.html', (req, res) => res.redirect(301, '/shipping.html'));
 app.get('/reviews.html', (req, res) => res.redirect(301, '/'));
 app.get('/checkout.html', (req, res) => res.redirect(301, '/cart.html'));
 
+// ─── Shopify CDN Proxy ──────────────────────────────────────
+app.get('/cdn/*', (req, res) => {
+  const targetUrl = `https://puretyclinicshop.myshopify.com${req.originalUrl}`;
+  res.redirect(301, targetUrl);
+});
+
 // ─── Static Files ────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0, etag: false }));
 
