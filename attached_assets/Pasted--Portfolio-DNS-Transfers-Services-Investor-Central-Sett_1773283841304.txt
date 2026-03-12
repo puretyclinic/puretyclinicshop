@@ -1,0 +1,167 @@
+
+
+Portfolio
+DNS
+Transfers
+
+Services
+
+Investor Central
+
+Settings
+Activity Log
+Help Center
+
+
+
+JB
+
+DNS Management
+puretyclinic.com
+
+
+Domain Settings
+Use My Domain
+
+Select a different domain
+
+DNS Records
+
+Forwarding
+
+Nameservers
+
+Premium DNS
+
+Hostnames
+
+DNSSEC
+
+Crypto Wallet
+Next
+Add a new record
+
+DNS records
+ define how your domain behaves, like showing your website content and delivering your email.
+
+
+Add New Record
+Easily verify domain ownership
+
+Need to verify ownership of your domain to connect to an external service? We've made it easier than ever.
+
+
+Verify Domain Ownership
+Create MX records
+
+Quickly create MX records to connect your domain with email services.
+
+
+Create Now
+
+Filters
+
+Actions
+Type
+Name
+Data
+TTL
+Delete
+Edit
+A records
+ use an IP address to connect your domain to a website. They're also used to 
+create subdomains
+ such as www or store, that point to an IP address.
+
+Type
+*
+A
+
+Name
+*
+
+Value
+*
+
+TTL
+Custom
+
+Seconds
+
+
+Save
+
+Close
+
+A	www	34.111.179.208	600 seconds		
+
+NS	@	ns03.domaincontrol.com.	1 Hour	
+Can't delete
+Can't edit
+
+NS	@	ns04.domaincontrol.com.	1 Hour	
+Can't delete
+Can't edit
+
+SOA	@	Primary nameserver: ns03.domaincontrol.com.	1 Hour		
+
+MX	@	aspmx.l.google.com. (Priority: 1)	1 Hour		
+
+MX	@	alt3.aspmx.l.google.com. (Priority: 10)	1 Hour		
+
+MX	@	alt4.aspmx.l.google.com. (Priority: 10)	1 Hour		
+
+MX	@	alt1.aspmx.l.google.com. (Priority: 5)	1 Hour		
+
+MX	@	alt2.aspmx.l.google.com. (Priority: 5)	1 Hour		
+
+
+
+1
+
+2
+
+
+10
+Set up your free social media subdomain!
+Your domain comes with free, customizable subdomains  such as facebook.puretyclinic.com to link to your social media page.
+Improved SEO
+Social subdomains can help your website rank higher in search engines.
+Promote your social page
+Anybody visiting your social subdomain such as facebook.puretyclinic.com will see your social media page.
+Add to your main domain
+Creating a social subdomain won't affect anything currently connected to puretyclinic.com.
+Choose a platform to start:
+
+Instagram
+
+Facebook
+
+Yelp
+
+Google
+
+Other
+create_a_website_wordpress_5-4
+HIGHLY CUSTOMIZABLE
+Managed WordPress
+We make it easier to create, launch, and manage your WordPress site.
+
+
+Explore Plans
+security-web-hosting-5_4
+ADVANCED USERS
+Web Hosting
+From personal sites to high-performance sites, get web hosting you can trust.
+
+
+Explore Plans
+create-my-website-dify-5_4
+DONE FOR YOU
+Web Design Services
+Hire an expert to build your website, and get up to 2.9x more website traffic
+
+Learn More
+ 
+Contact Us
+Contact Us
