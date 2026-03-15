@@ -276,6 +276,10 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 
   fetch('/api/shopify/variants').then(function(r){ return r.json(); }).then(function(d){ shopifyVariants = d; variantsLoaded = true; }).catch(function(){ variantsLoaded = true; });
 
+  if(sessionStorage.getItem('purety_checkout_pending')){
+    sessionStorage.removeItem('purety_checkout_pending');
+  }
+
   function getCart(){
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
     catch(e){ return []; }
@@ -476,7 +480,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     if(activePromo && activePromo !== 'TESTPENNY'){
       shopifyUrl += '&discount=' + activePromo;
     }
-    saveCart([]);
+    sessionStorage.setItem('purety_checkout_pending', '1');
     window.location.href = shopifyUrl;
   }
 
