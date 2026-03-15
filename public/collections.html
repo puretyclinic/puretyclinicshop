@@ -30,6 +30,14 @@ a{color:var(--gold);text-decoration:none}
 img{max-width:100%;display:block}
 button{cursor:pointer;border:none;background:none;font-family:inherit}
 
+/* Quick Add Button */
+.quick-add-btn{position:absolute;bottom:8px;right:8px;width:32px;height:32px;border-radius:50%;background:var(--gold);color:var(--white);font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;transition:background .2s,transform .15s;box-shadow:0 2px 6px rgba(0,0,0,.12);font-weight:700;z-index:3;opacity:0}
+.quick-add-btn:hover{background:#8a6f3e;transform:scale(1.1)}
+.quick-add-btn.added{background:#3a8a2e;opacity:1}
+.product-cell:hover .quick-add-btn{opacity:1}
+@media(pointer:coarse){.quick-add-btn{opacity:1}}
+@keyframes quickAddPop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+
 /* Announcement Bar */
 .announce-bar{background:var(--gold);color:var(--white);font-size:13px;font-family:'Karla',sans-serif;overflow:hidden;height:36px;display:flex;align-items:center;position:relative}
 .announce-track{display:flex;animation:marquee 20s linear infinite;white-space:nowrap}
@@ -362,6 +370,26 @@ document.getElementById('cartToggle').addEventListener('click', function(e) {
 });
 updateCartCount();
 
+document.getElementById('collections').addEventListener('click', function(e){
+  var btn = e.target.closest('.quick-add-btn');
+  if(!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  var id = parseInt(btn.dataset.id);
+  var name = btn.dataset.name;
+  var price = parseFloat(btn.dataset.price);
+  var img = btn.dataset.img;
+  var cart = getCart();
+  var existing = cart.find(function(i){ return i.id === id; });
+  if(existing){ existing.qty++; }
+  else { cart.push({ id: id, name: name, price: price, image: img, qty: 1 }); }
+  saveCart(cart);
+  btn.textContent = '\u2713';
+  btn.classList.add('added');
+  btn.style.animation = 'quickAddPop .3s ease';
+  setTimeout(function(){ btn.textContent = '+'; btn.classList.remove('added'); btn.style.animation = ''; }, 1200);
+});
+
 // ====== Mobile Nav ======
 document.getElementById('hamburgerBtn').addEventListener('click', function() {
   document.getElementById('mobileNav').classList.add('open');
@@ -473,18 +501,21 @@ function subscribeNL(e) {
           var img = (p.image_urls || '').split(',')[0];
           var price = p.price ? '$' + Number(p.price).toFixed(2) : '';
           var cmp = parseFloat(p.compare_price) || 0;
-          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
+          grid += '<div class="product-cell" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
+          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:inherit;display:block">';
           if (cmp > p.price) { var poff = Math.round((1 - p.price/cmp)*100); grid += '<span style="position:absolute;top:8px;left:8px;background:#c45040;color:#fff;font-size:11px;font-family:Karla,sans-serif;padding:3px 7px;border-radius:3px;font-weight:700;z-index:2">' + poff + '% OFF</span>'; }
           if (img) {
             grid += '<div style="aspect-ratio:1;overflow:hidden;background:var(--cream)"><img src="' + img + '" alt="' + esc(p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy"></div>';
           } else {
             grid += '<div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:40px">&#127807;</div>';
           }
-          grid += '<div style="padding:12px">';
+          grid += '<div style="padding:12px 12px 38px">';
           grid += '<div style="font-family:\'Karla\',sans-serif;font-size:14px;font-weight:500;line-height:1.4;margin-bottom:6px">' + esc(p.name) + '</div>';
           if (cmp > p.price) { grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)"><span style="text-decoration:line-through;color:var(--light-text);font-weight:400;font-size:13px">$' + cmp.toFixed(2) + '</span> ' + price + '</div>'; }
           else if (price) grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
           grid += '</div></a>';
+          grid += '<button class="quick-add-btn" data-id="' + p.id + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '" data-img="' + (img||'') + '" title="Add to cart">+</button>';
+          grid += '</div>';
         });
         grid += '</div>';
         document.getElementById('collections').innerHTML = backLink + grid;
@@ -512,18 +543,21 @@ function subscribeNL(e) {
           var img = (p.image_urls || '').split(',')[0];
           var price = p.price ? '$' + Number(p.price).toFixed(2) : '';
           var cmp = parseFloat(p.compare_price) || 0;
-          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
+          grid += '<div class="product-cell" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
+          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:inherit;display:block">';
           if (cmp > p.price) { var poff = Math.round((1 - p.price/cmp)*100); grid += '<span style="position:absolute;top:8px;left:8px;background:#c45040;color:#fff;font-size:11px;font-family:Karla,sans-serif;padding:3px 7px;border-radius:3px;font-weight:700;z-index:2">' + poff + '% OFF</span>'; }
           if (img) {
             grid += '<div style="aspect-ratio:1;overflow:hidden;background:var(--cream)"><img src="' + img + '" alt="' + esc(p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy"></div>';
           } else {
             grid += '<div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:40px">&#127807;</div>';
           }
-          grid += '<div style="padding:12px">';
+          grid += '<div style="padding:12px 12px 38px">';
           grid += '<div style="font-family:\'Karla\',sans-serif;font-size:14px;font-weight:500;line-height:1.4;margin-bottom:6px">' + esc(p.name) + '</div>';
           if (cmp > p.price) { grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)"><span style="text-decoration:line-through;color:var(--light-text);font-weight:400;font-size:13px">$' + cmp.toFixed(2) + '</span> ' + price + '</div>'; }
           else if (price) grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
           grid += '</div></a>';
+          grid += '<button class="quick-add-btn" data-id="' + p.id + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '" data-img="' + (img||'') + '" title="Add to cart">+</button>';
+          grid += '</div>';
         });
         grid += '</div>';
 
