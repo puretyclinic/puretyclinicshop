@@ -93,6 +93,12 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 .btn-clear{background:none;border:none;color:var(--light-text);font-size:13px;cursor:pointer;font-family:'Karla',sans-serif;margin-top:8px;text-align:center;display:block;width:100%;padding:8px;transition:color 0.15s}
 .btn-clear:hover{color:#c0392b}
 
+/* Quick Add Button */
+.quick-add-btn{position:absolute;bottom:8px;right:8px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--white);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;transition:background .2s,transform .15s;box-shadow:0 2px 6px rgba(0,0,0,.12);font-weight:700}
+.quick-add-btn:hover{background:#8a6f3e;transform:scale(1.1)}
+.quick-add-btn.added{background:#3a8a2e}
+@keyframes quickAddPop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+
 /* Footer */
 .footer{background:var(--cream);border-top:1px solid var(--border);padding:48px 24px 32px;margin-top:auto}
 .footer-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:40px}
@@ -532,14 +538,37 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
       var html = '';
       recs.forEach(function(p){
         var img = (p.image_urls || '').split(',')[0];
-        html += '<a href="/product.html?id=' + p.id + '" style="background:#fff;border:1px solid #e8e4de;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s"'
+        html += '<div style="background:#fff;border:1px solid #e8e4de;overflow:hidden;position:relative;transition:transform .2s"'
           + ' onmouseover="this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.transform=\'\'">'
+          + '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:inherit">'
           + (img ? '<img src="' + img + '" alt="' + p.name + '" style="width:100%;aspect-ratio:1;object-fit:cover" loading="lazy">' : '')
-          + '<div style="padding:10px"><div style="font-size:12px;line-height:1.3;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + p.name + '</div>'
-          + '<div style="font-size:14px;font-weight:bold;color:#ab8c52">$' + parseFloat(p.price).toFixed(2) + '</div></div></a>';
+          + '<div style="padding:10px 10px 36px"><div style="font-size:12px;line-height:1.3;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + p.name + '</div>'
+          + '<div style="font-size:14px;font-weight:bold;color:#ab8c52">$' + parseFloat(p.price).toFixed(2) + '</div></div></a>'
+          + '<button class="quick-add-btn" data-id="' + p.id + '" data-name="' + p.name.replace(/"/g,'&quot;') + '" data-price="' + p.price + '" data-img="' + (img||'') + '" title="Add to cart">+</button>'
+          + '</div>';
       });
       document.getElementById('crossSellGrid').innerHTML = html;
       document.getElementById('crossSell').style.display = 'block';
+      document.getElementById('crossSellGrid').addEventListener('click', function(e){
+        var btn = e.target.closest('.quick-add-btn');
+        if(!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var id = parseInt(btn.dataset.id);
+        var name = btn.dataset.name;
+        var price = parseFloat(btn.dataset.price);
+        var img = btn.dataset.img;
+        var cart = getCart();
+        var existing = cart.find(function(i){ return i.id === id; });
+        if(existing){ existing.qty++; }
+        else { cart.push({ id: id, name: name, price: price, image: img, qty: 1 }); }
+        saveCart(cart);
+        btn.textContent = '✓';
+        btn.classList.add('added');
+        btn.style.animation = 'quickAddPop .3s ease';
+        setTimeout(function(){ btn.textContent = '+'; btn.classList.remove('added'); btn.style.animation = ''; }, 1200);
+        render();
+      });
     }).catch(function(){});
   }
 
