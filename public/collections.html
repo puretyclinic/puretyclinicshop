@@ -30,13 +30,31 @@ a{color:var(--gold);text-decoration:none}
 img{max-width:100%;display:block}
 button{cursor:pointer;border:none;background:none;font-family:inherit}
 
-/* Quick Add Button */
-.quick-add-btn{position:absolute;bottom:8px;right:8px;width:32px;height:32px;border-radius:50%;background:var(--gold);color:var(--white);font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;transition:background .2s,transform .15s;box-shadow:0 2px 6px rgba(0,0,0,.12);font-weight:700;z-index:3;opacity:0}
-.quick-add-btn:hover{background:#8a6f3e;transform:scale(1.1)}
-.quick-add-btn.added{background:#3a8a2e;opacity:1}
-.product-cell:hover .quick-add-btn{opacity:1}
-@media(pointer:coarse){.quick-add-btn{opacity:1}}
+/* Quick Add Widget */
+.quick-add-wrap{position:absolute;bottom:8px;right:8px;z-index:3;display:flex;align-items:center;gap:0;opacity:0;transition:opacity .2s}
+.product-cell:hover .quick-add-wrap{opacity:1}
+.quick-add-wrap.active{opacity:1}
+@media(pointer:coarse){.quick-add-wrap{opacity:1}}
+.quick-add-wrap .qa-trigger{width:32px;height:32px;border-radius:50%;background:var(--gold);color:var(--white);font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;transition:background .2s,transform .15s,border-radius .2s;box-shadow:0 2px 6px rgba(0,0,0,.12);font-weight:700}
+.quick-add-wrap .qa-trigger:hover{background:#8a6f3e;transform:scale(1.1)}
+.quick-add-wrap .qa-trigger.added{background:#3a8a2e}
+.quick-add-wrap .qa-qty{display:none;align-items:center;background:var(--white);border:1px solid var(--border);border-radius:16px;padding:2px;box-shadow:0 2px 8px rgba(0,0,0,.12);margin-right:6px}
+.quick-add-wrap.active .qa-qty{display:flex}
+.quick-add-wrap.active .qa-trigger{border-radius:50%}
+.qa-qty button{width:26px;height:26px;border-radius:50%;border:none;background:var(--cream);color:var(--text);font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.qa-qty button:hover{background:var(--gold-bg)}
+.qa-qty .qa-num{min-width:24px;text-align:center;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;color:var(--text);user-select:none}
 @keyframes quickAddPop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+/* Cart Toast */
+.cart-toast{position:fixed;top:70px;right:20px;background:var(--white);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.15);padding:14px 18px;display:flex;align-items:center;gap:12px;z-index:9999;transform:translateX(120%);transition:transform .35s cubic-bezier(.4,0,.2,1);max-width:340px;font-family:'Karla',sans-serif}
+.cart-toast.show{transform:translateX(0)}
+.cart-toast img{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--border)}
+.cart-toast .toast-info{flex:1;min-width:0}
+.cart-toast .toast-title{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-toast .toast-sub{font-size:12px;color:var(--muted)}
+.cart-toast .toast-cart-link{font-size:12px;font-weight:600;color:var(--gold);text-decoration:none;white-space:nowrap}
+.cart-toast .toast-cart-link:hover{text-decoration:underline}
 
 /* Announcement Bar */
 .announce-bar{background:var(--gold);color:var(--white);font-size:13px;font-family:'Karla',sans-serif;overflow:hidden;height:36px;display:flex;align-items:center;position:relative}
@@ -238,6 +256,15 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   <p id="nlMsg" style="display:none;margin-top:12px;font-size:13px;font-family:'Karla',sans-serif"></p>
 </div>
 
+<div class="cart-toast" id="cartToast">
+  <img id="toastImg" src="" alt="">
+  <div class="toast-info">
+    <div class="toast-title" id="toastTitle"></div>
+    <div class="toast-sub" id="toastSub"></div>
+  </div>
+  <a href="/cart.html" class="toast-cart-link">View Cart &rarr;</a>
+</div>
+
 <!-- Footer -->
 <footer class="footer">
   <div class="footer-inner">
@@ -370,25 +397,62 @@ document.getElementById('cartToggle').addEventListener('click', function(e) {
 });
 updateCartCount();
 
+var toastTimer = null;
+function showCartToast(name, img, qty) {
+  var toast = document.getElementById('cartToast');
+  document.getElementById('toastTitle').textContent = name;
+  document.getElementById('toastSub').textContent = qty + ' added to cart';
+  var toastImg = document.getElementById('toastImg');
+  if (img) { toastImg.src = img; toastImg.style.display = ''; }
+  else { toastImg.style.display = 'none'; }
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 3000);
+}
+
 document.getElementById('collections').addEventListener('click', function(e){
-  var btn = e.target.closest('.quick-add-btn');
-  if(!btn) return;
+  var wrap = e.target.closest('.quick-add-wrap');
+  if(!wrap) return;
   e.preventDefault();
   e.stopPropagation();
-  var id = parseInt(btn.dataset.id);
-  var name = btn.dataset.name;
-  var price = parseFloat(btn.dataset.price);
-  var img = btn.dataset.img;
-  var cart = getCart();
-  var existing = cart.find(function(i){ return i.id === id; });
-  if(existing){ existing.qty++; }
-  else { cart.push({ id: id, name: name, price: price, image: img, qty: 1 }); }
-  saveCart(cart);
-  btn.textContent = '\u2713';
-  btn.classList.add('added');
-  btn.style.animation = 'quickAddPop .3s ease';
-  setTimeout(function(){ btn.textContent = '+'; btn.classList.remove('added'); btn.style.animation = ''; }, 1200);
+
+  var trigger = wrap.querySelector('.qa-trigger');
+  var numEl = wrap.querySelector('.qa-num');
+
+  if(e.target.closest('.qa-minus')){
+    var v = parseInt(numEl.textContent);
+    if(v > 1) numEl.textContent = v - 1;
+    return;
+  }
+  if(e.target.closest('.qa-plus')){
+    var v2 = parseInt(numEl.textContent);
+    if(v2 < 99) numEl.textContent = v2 + 1;
+    return;
+  }
+  if(e.target.closest('.qa-trigger')){
+    if(!wrap.classList.contains('active')){
+      document.querySelectorAll('.quick-add-wrap.active').forEach(function(w){ w.classList.remove('active'); w.querySelector('.qa-num').textContent = '1'; });
+      wrap.classList.add('active');
+      return;
+    }
+    var id = parseInt(wrap.dataset.id);
+    var name = wrap.dataset.name;
+    var price = parseFloat(wrap.dataset.price);
+    var img = wrap.dataset.img;
+    var qty = parseInt(numEl.textContent) || 1;
+    var cart = getCart();
+    var existing = cart.find(function(i){ return i.id === id; });
+    if(existing){ existing.qty += qty; }
+    else { cart.push({ id: id, name: name, price: price, image: img, qty: qty }); }
+    saveCart(cart);
+    trigger.textContent = '\u2713';
+    trigger.classList.add('added');
+    trigger.style.animation = 'quickAddPop .3s ease';
+    showCartToast(name, img, qty);
+    setTimeout(function(){ trigger.textContent = '+'; trigger.classList.remove('added'); trigger.style.animation = ''; wrap.classList.remove('active'); numEl.textContent = '1'; }, 1200);
+  }
 });
+document.addEventListener('click', function(e){ if(!e.target.closest('.quick-add-wrap')){ document.querySelectorAll('.quick-add-wrap.active').forEach(function(w){ w.classList.remove('active'); w.querySelector('.qa-num').textContent = '1'; }); }});
 
 // ====== Mobile Nav ======
 document.getElementById('hamburgerBtn').addEventListener('click', function() {
@@ -514,7 +578,9 @@ function subscribeNL(e) {
           if (cmp > p.price) { grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)"><span style="text-decoration:line-through;color:var(--light-text);font-weight:400;font-size:13px">$' + cmp.toFixed(2) + '</span> ' + price + '</div>'; }
           else if (price) grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
           grid += '</div></a>';
-          grid += '<button class="quick-add-btn" data-id="' + p.id + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '" data-img="' + (img||'') + '" title="Add to cart">+</button>';
+          grid += '<div class="quick-add-wrap" data-id="' + p.id + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '" data-img="' + (img||'') + '">';
+          grid += '<div class="qa-qty"><button class="qa-minus">&minus;</button><span class="qa-num">1</span><button class="qa-plus">+</button></div>';
+          grid += '<button class="qa-trigger" title="Add to cart">+</button></div>';
           grid += '</div>';
         });
         grid += '</div>';
@@ -556,7 +622,9 @@ function subscribeNL(e) {
           if (cmp > p.price) { grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)"><span style="text-decoration:line-through;color:var(--light-text);font-weight:400;font-size:13px">$' + cmp.toFixed(2) + '</span> ' + price + '</div>'; }
           else if (price) grid += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
           grid += '</div></a>';
-          grid += '<button class="quick-add-btn" data-id="' + p.id + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '" data-img="' + (img||'') + '" title="Add to cart">+</button>';
+          grid += '<div class="quick-add-wrap" data-id="' + p.id + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '" data-img="' + (img||'') + '">';
+          grid += '<div class="qa-qty"><button class="qa-minus">&minus;</button><span class="qa-num">1</span><button class="qa-plus">+</button></div>';
+          grid += '<button class="qa-trigger" title="Add to cart">+</button></div>';
           grid += '</div>';
         });
         grid += '</div>';

@@ -93,11 +93,26 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 .btn-clear{background:none;border:none;color:var(--light-text);font-size:13px;cursor:pointer;font-family:'Karla',sans-serif;margin-top:8px;text-align:center;display:block;width:100%;padding:8px;transition:color 0.15s}
 .btn-clear:hover{color:#c0392b}
 
-/* Quick Add Button */
-.quick-add-btn{position:absolute;bottom:8px;right:8px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--white);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;transition:background .2s,transform .15s;box-shadow:0 2px 6px rgba(0,0,0,.12);font-weight:700}
-.quick-add-btn:hover{background:#8a6f3e;transform:scale(1.1)}
-.quick-add-btn.added{background:#3a8a2e}
+/* Quick Add Widget */
+.quick-add-wrap{position:absolute;bottom:8px;right:8px;z-index:3;display:flex;align-items:center;gap:0}
+.quick-add-wrap .qa-trigger{width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--white);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;transition:background .2s,transform .15s;box-shadow:0 2px 6px rgba(0,0,0,.12);font-weight:700}
+.quick-add-wrap .qa-trigger:hover{background:#8a6f3e;transform:scale(1.1)}
+.quick-add-wrap .qa-trigger.added{background:#3a8a2e}
+.quick-add-wrap .qa-qty{display:none;align-items:center;background:var(--white);border:1px solid var(--border);border-radius:16px;padding:2px;box-shadow:0 2px 8px rgba(0,0,0,.12);margin-right:6px}
+.quick-add-wrap.active .qa-qty{display:flex}
+.qa-qty button{width:24px;height:24px;border-radius:50%;border:none;background:var(--cream);color:var(--text);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.qa-qty button:hover{background:var(--gold-bg)}
+.qa-qty .qa-num{min-width:22px;text-align:center;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;color:var(--text);user-select:none}
 @keyframes quickAddPop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+.cart-toast{position:fixed;top:70px;right:20px;background:var(--white);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.15);padding:14px 18px;display:flex;align-items:center;gap:12px;z-index:9999;transform:translateX(120%);transition:transform .35s cubic-bezier(.4,0,.2,1);max-width:340px;font-family:'Karla',sans-serif}
+.cart-toast.show{transform:translateX(0)}
+.cart-toast img{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--border)}
+.cart-toast .toast-info{flex:1;min-width:0}
+.cart-toast .toast-title{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-toast .toast-sub{font-size:12px;color:var(--muted)}
+.cart-toast .toast-cart-link{font-size:12px;font-weight:600;color:var(--gold);text-decoration:none;white-space:nowrap}
+.cart-toast .toast-cart-link:hover{text-decoration:underline}
 
 /* Footer */
 .footer{background:var(--cream);border-top:1px solid var(--border);padding:48px 24px 32px;margin-top:auto}
@@ -232,6 +247,15 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   </div>
 </main>
 
+
+<div class="cart-toast" id="cartToast">
+  <img id="toastImg" src="" alt="">
+  <div class="toast-info">
+    <div class="toast-title" id="toastTitle"></div>
+    <div class="toast-sub" id="toastSub"></div>
+  </div>
+  <a href="/cart.html" class="toast-cart-link">View Cart &rarr;</a>
+</div>
 
 <!-- Footer -->
 <footer class="footer">
@@ -518,6 +542,19 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   document.getElementById('clearBtn').addEventListener('click', clearCart);
 
   // Cross-sell recommendations
+  var toastTimer = null;
+  function showCartToast(name, img, qty) {
+    var toast = document.getElementById('cartToast');
+    document.getElementById('toastTitle').textContent = name;
+    document.getElementById('toastSub').textContent = qty + ' added to cart';
+    var toastImg = document.getElementById('toastImg');
+    if (img) { toastImg.src = img; toastImg.style.display = ''; }
+    else { toastImg.style.display = 'none'; }
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 3000);
+  }
+
   function loadCrossSells(){
     var cart = getCart();
     if(cart.length === 0) return;
@@ -544,31 +581,40 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
           + (img ? '<img src="' + img + '" alt="' + p.name + '" style="width:100%;aspect-ratio:1;object-fit:cover" loading="lazy">' : '')
           + '<div style="padding:10px 10px 36px"><div style="font-size:12px;line-height:1.3;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + p.name + '</div>'
           + '<div style="font-size:14px;font-weight:bold;color:#ab8c52">$' + parseFloat(p.price).toFixed(2) + '</div></div></a>'
-          + '<button class="quick-add-btn" data-id="' + p.id + '" data-name="' + p.name.replace(/"/g,'&quot;') + '" data-price="' + p.price + '" data-img="' + (img||'') + '" title="Add to cart">+</button>'
+          + '<div class="quick-add-wrap" data-id="' + p.id + '" data-name="' + p.name.replace(/"/g,'&quot;') + '" data-price="' + p.price + '" data-img="' + (img||'') + '">'
+          + '<div class="qa-qty"><button class="qa-minus">&minus;</button><span class="qa-num">1</span><button class="qa-plus">+</button></div>'
+          + '<button class="qa-trigger" title="Add to cart">+</button></div>'
           + '</div>';
       });
       document.getElementById('crossSellGrid').innerHTML = html;
       document.getElementById('crossSell').style.display = 'block';
       document.getElementById('crossSellGrid').addEventListener('click', function(e){
-        var btn = e.target.closest('.quick-add-btn');
-        if(!btn) return;
+        var wrap = e.target.closest('.quick-add-wrap');
+        if(!wrap) return;
         e.preventDefault();
         e.stopPropagation();
-        var id = parseInt(btn.dataset.id);
-        var name = btn.dataset.name;
-        var price = parseFloat(btn.dataset.price);
-        var img = btn.dataset.img;
-        var cart = getCart();
-        var existing = cart.find(function(i){ return i.id === id; });
-        if(existing){ existing.qty++; }
-        else { cart.push({ id: id, name: name, price: price, image: img, qty: 1 }); }
-        saveCart(cart);
-        btn.textContent = '✓';
-        btn.classList.add('added');
-        btn.style.animation = 'quickAddPop .3s ease';
-        setTimeout(function(){ btn.textContent = '+'; btn.classList.remove('added'); btn.style.animation = ''; }, 1200);
-        render();
+        var trigger = wrap.querySelector('.qa-trigger');
+        var numEl = wrap.querySelector('.qa-num');
+        if(e.target.closest('.qa-minus')){ var v=parseInt(numEl.textContent); if(v>1) numEl.textContent=v-1; return; }
+        if(e.target.closest('.qa-plus')){ var v2=parseInt(numEl.textContent); if(v2<99) numEl.textContent=v2+1; return; }
+        if(e.target.closest('.qa-trigger')){
+          if(!wrap.classList.contains('active')){
+            document.querySelectorAll('.quick-add-wrap.active').forEach(function(w){ w.classList.remove('active'); w.querySelector('.qa-num').textContent='1'; });
+            wrap.classList.add('active'); return;
+          }
+          var id=parseInt(wrap.dataset.id), name=wrap.dataset.name, price=parseFloat(wrap.dataset.price), img=wrap.dataset.img;
+          var qty=parseInt(numEl.textContent)||1;
+          var cart=getCart();
+          var existing=cart.find(function(i){ return i.id===id; });
+          if(existing){ existing.qty+=qty; } else { cart.push({id:id,name:name,price:price,image:img,qty:qty}); }
+          saveCart(cart);
+          trigger.textContent='✓'; trigger.classList.add('added'); trigger.style.animation='quickAddPop .3s ease';
+          showCartToast(name, img, qty);
+          setTimeout(function(){ trigger.textContent='+'; trigger.classList.remove('added'); trigger.style.animation=''; wrap.classList.remove('active'); numEl.textContent='1'; },1200);
+          render();
+        }
       });
+      document.addEventListener('click', function(e){ if(!e.target.closest('.quick-add-wrap')){ document.querySelectorAll('.quick-add-wrap.active').forEach(function(w){ w.classList.remove('active'); w.querySelector('.qa-num').textContent='1'; }); }});
     }).catch(function(){});
   }
 
