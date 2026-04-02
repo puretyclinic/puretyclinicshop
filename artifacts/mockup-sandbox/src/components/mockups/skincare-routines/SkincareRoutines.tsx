@@ -72,26 +72,6 @@ const routines: Routine[] = [
       { id: 57, name: 'SuperHeal O-Live Gel', price: 149, image: 'https://cdn.shopify.com/s/files/1/0034/6207/0342/products/Olive-Gel-30ml.jpg?v=1647617411', step: 'Step 5 · Moisturize' },
     ],
   },
-  {
-    title: 'Eye Care',
-    subtitle: 'Target crow\'s feet, dark circles, and fine lines around the delicate eye area.',
-    color: '#7a6b5a',
-    borderColor: '#b8a890',
-    bgColor: '#f8f5f0',
-    products: [
-      { id: 0, name: 'Eye Firming Cream', price: 0, image: '', step: 'Coming Soon' },
-    ],
-  },
-  {
-    title: 'Hair Care',
-    subtitle: 'Restore volume and vitality from within with collagen-boosting nutrition.',
-    color: '#6a7a5a',
-    borderColor: '#a0b088',
-    bgColor: '#f4f7f0',
-    products: [
-      { id: 102, name: 'Flawless Beauty Collagen Generator', price: 56.99, image: 'https://cdn.shopify.com/s/files/1/0565/2905/9975/products/FlawlessBeauty_REGBIO_BIRCJON.png?v=1679905851', step: 'Daily Supplement' },
-    ],
-  },
 ];
 
 function RoutineCard({ routine }: { routine: Routine }) {
