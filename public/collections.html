@@ -604,6 +604,65 @@ function subscribeNL(e) {
           return;
         }
 
+        if (filterCat === 'Skin & Beauty') {
+          var skinRoutines = [
+            { title: 'Cleanse & Prep', icon: '\u2728', desc: 'Start your routine right. Gentle cleansers and toners to prep your skin.', ids: [47, 55] },
+            { title: 'Anti-Aging & Wrinkle Correction', icon: '\u23F3', desc: 'Visibly reduce fine lines and restore youthful elasticity with clinical-strength formulas.', ids: [37, 43, 44, 59, 46] },
+            { title: 'Brightening & Even Skin Tone', icon: '\u2600', desc: 'Target dark spots, hyperpigmentation, and uneven tone for a luminous complexion.', ids: [35, 60, 61, 33] },
+            { title: 'Deep Hydration & Nourishment', icon: '\uD83D\uDCA7', desc: 'Replenish moisture and strengthen your skin barrier with hyaluronic acid and ceramides.', ids: [53, 34, 57] },
+            { title: 'Antioxidant Protection', icon: '\uD83D\uDEE1', desc: 'Shield skin from environmental damage and free radicals with potent vitamin C and E formulas.', ids: [36, 58, 56] },
+            { title: 'Treatments & Masks', icon: '\uD83C\uDF3F', desc: 'Intensive treatments to decongest, exfoliate, and reveal your best skin.', ids: [45] },
+            { title: 'Hair Care', icon: '\uD83D\uDC87', desc: 'Restore volume and vitality to thinning hair with botanical-powered formulas.', ids: [54] }
+          ];
+          var idMap = {};
+          filtered.forEach(function(p) { idMap[p.id] = p; });
+
+          var html = backLink;
+          html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px;justify-content:center">';
+          skinRoutines.forEach(function(r, idx) {
+            html += '<a href="#skin-routine-' + idx + '" style="display:inline-block;padding:8px 16px;border:1px solid var(--border);border-radius:20px;font-family:\'Karla\',sans-serif;font-size:13px;color:var(--text);text-decoration:none;background:var(--white);transition:all .2s;white-space:nowrap" onmouseover="this.style.background=\'var(--gold-bg)\';this.style.borderColor=\'var(--gold)\'" onmouseout="this.style.background=\'var(--white)\';this.style.borderColor=\'var(--border)\'">' + r.icon + ' ' + r.title + '</a>';
+          });
+          html += '</div>';
+
+          skinRoutines.forEach(function(r, idx) {
+            var routineProducts = r.ids.map(function(id) { return idMap[id]; }).filter(Boolean);
+            if (routineProducts.length === 0) return;
+
+            html += '<div id="skin-routine-' + idx + '" style="margin-bottom:48px;scroll-margin-top:100px">';
+            html += '<div style="margin-bottom:16px">';
+            html += '<h3 style="font-family:\'Playfair Display\',serif;font-size:24px;color:var(--text);margin:0 0 6px;font-weight:600">' + r.icon + ' ' + r.title + '</h3>';
+            html += '<p style="font-family:\'Karla\',sans-serif;font-size:14px;color:var(--muted);margin:0;line-height:1.5">' + r.desc + '</p>';
+            html += '</div>';
+            html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px">';
+            routineProducts.forEach(function(p) {
+              var img = (p.image_urls || '').split(',')[0];
+              var price = p.price ? '$' + Number(p.price).toFixed(2) : '';
+              var cmp = parseFloat(p.compare_price) || 0;
+              html += '<div class="product-cell" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
+              html += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:inherit;display:block">';
+              if (cmp > p.price) { var poff = Math.round((1 - p.price/cmp)*100); html += '<span style="position:absolute;top:8px;left:8px;background:#c45040;color:#fff;font-size:11px;font-family:Karla,sans-serif;padding:3px 7px;border-radius:3px;font-weight:700;z-index:2">' + poff + '% OFF</span>'; }
+              if (img) {
+                html += '<div style="aspect-ratio:1;overflow:hidden;background:var(--cream)"><img src="' + img + '" alt="' + esc(p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy"></div>';
+              } else {
+                html += '<div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:40px">&#127807;</div>';
+              }
+              html += '<div style="padding:12px 12px 38px">';
+              html += '<div style="font-family:\'Karla\',sans-serif;font-size:14px;font-weight:500;line-height:1.4;margin-bottom:6px">' + esc(p.name) + '</div>';
+              if (cmp > p.price) { html += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)"><span style="text-decoration:line-through;color:var(--light-text);font-weight:400;font-size:13px">$' + cmp.toFixed(2) + '</span> ' + price + '</div>'; }
+              else if (price) html += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
+              html += '</div></a>';
+              html += '<div class="quick-add-wrap" data-id="' + p.id + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '" data-img="' + (img||'') + '">';
+              html += '<div class="qa-qty"><button class="qa-minus">&minus;</button><span class="qa-num">1</span><button class="qa-plus">+</button></div>';
+              html += '<button class="qa-trigger" title="Add to cart">+</button></div>';
+              html += '</div>';
+            });
+            html += '</div></div>';
+          });
+
+          document.getElementById('collections').innerHTML = html;
+          return;
+        }
+
         var grid = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px">';
         filtered.forEach(function(p) {
           var img = (p.image_urls || '').split(',')[0];
