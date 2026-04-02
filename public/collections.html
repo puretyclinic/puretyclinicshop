@@ -516,7 +516,7 @@ function subscribeNL(e) {
       desc: "Essential vitamins in bioavailable forms your body can actually absorb. No fillers, no junk."
     },
     "Skin & Beauty": {
-      desc: "Clean skincare and beauty products with natural ingredients. No parabens, no synthetic fragrances."
+      desc: "Doctor-curated skincare routines tailored to your skin\u2019s needs. Each routine is designed to work as a complete system for real results."
     },
     "Gut Health": {
       desc: "Probiotics, digestive enzymes, and gut-support formulas. Healthy gut, healthy life."
@@ -606,60 +606,92 @@ function subscribeNL(e) {
 
         if (filterCat === 'Skin & Beauty') {
           var skinRoutines = [
-            { title: 'Cleanse & Prep', icon: '\u2728', desc: 'Start your routine right. Gentle cleansers and toners to prep your skin.', ids: [47, 55] },
-            { title: 'Anti-Aging & Wrinkle Correction', icon: '\u23F3', desc: 'Visibly reduce fine lines and restore youthful elasticity with clinical-strength formulas.', ids: [37, 43, 44, 59, 46] },
-            { title: 'Brightening & Even Skin Tone', icon: '\u2600', desc: 'Target dark spots, hyperpigmentation, and uneven tone for a luminous complexion.', ids: [35, 60, 61, 33] },
-            { title: 'Deep Hydration & Nourishment', icon: '\uD83D\uDCA7', desc: 'Replenish moisture and strengthen your skin barrier with hyaluronic acid and ceramides.', ids: [53, 34, 57] },
-            { title: 'Antioxidant Protection', icon: '\uD83D\uDEE1', desc: 'Shield skin from environmental damage and free radicals with potent vitamin C and E formulas.', ids: [36, 58, 56] },
-            { title: 'Treatments & Masks', icon: '\uD83C\uDF3F', desc: 'Intensive treatments to decongest, exfoliate, and reveal your best skin.', ids: [45] },
-            { title: 'Hair Care', icon: '\uD83D\uDC87', desc: 'Restore volume and vitality to thinning hair with botanical-powered formulas.', ids: [54] }
+            { title: 'Anti-Aging Routine', desc: 'Visibly reduce fine lines and restore youthful elasticity with clinical-strength peptides and vitamin C.', color: '#8B6914', borderColor: '#d4b974', bgColor: '#faf6ee',
+              steps: [{id:47,step:'Step 1 \u00b7 Cleanse'},{id:55,step:'Step 2 \u00b7 Tone'},{id:61,step:'Step 3 \u00b7 Treat'},{id:59,step:'Step 4 \u00b7 Firm'},{id:57,step:'Step 5 \u00b7 Moisturize'}] },
+            { title: 'Acne Routine', desc: 'Clear blemishes and prevent breakouts with targeted serums and gentle hydration.', color: '#4a7c59', borderColor: '#8ab89a', bgColor: '#f2f8f4',
+              steps: [{id:47,step:'Step 1 \u00b7 Cleanse'},{id:55,step:'Step 2 \u00b7 Tone'},{id:33,step:'Step 3 \u00b7 Treat'},{id:57,step:'Step 4 \u00b7 Moisturize'}] },
+            { title: 'Dry Skin Routine', desc: 'Replenish moisture and strengthen your skin barrier with hyaluronic acid and vitamin B5.', color: '#5a7fa8', borderColor: '#94b8d8', bgColor: '#f0f5fa',
+              steps: [{id:47,step:'Step 1 \u00b7 Cleanse'},{id:55,step:'Step 2 \u00b7 Tone'},{id:53,step:'Step 3 \u00b7 Hydrate'},{id:57,step:'Step 4 \u00b7 Moisturize'}] },
+            { title: 'Hyperpigmentation Routine', desc: 'Even out skin tone, fade dark spots, and restore luminosity with brightening actives.', color: '#8a5c8a', borderColor: '#c094c0', bgColor: '#f8f2f8',
+              steps: [{id:47,step:'Step 1 \u00b7 Cleanse'},{id:55,step:'Step 2 \u00b7 Tone'},{id:58,step:'Step 3 \u00b7 Brighten'},{id:60,step:'Step 4 \u00b7 Correct'},{id:57,step:'Step 5 \u00b7 Moisturize'}] }
           ];
           var idMap = {};
           filtered.forEach(function(p) { idMap[p.id] = p; });
 
           var html = backLink;
-          html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px;justify-content:center">';
+          html += '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:40px;justify-content:center">';
           skinRoutines.forEach(function(r, idx) {
-            html += '<a href="#skin-routine-' + idx + '" style="display:inline-block;padding:8px 16px;border:1px solid var(--border);border-radius:20px;font-family:\'Karla\',sans-serif;font-size:13px;color:var(--text);text-decoration:none;background:var(--white);transition:all .2s;white-space:nowrap" onmouseover="this.style.background=\'var(--gold-bg)\';this.style.borderColor=\'var(--gold)\'" onmouseout="this.style.background=\'var(--white)\';this.style.borderColor=\'var(--border)\'">' + r.icon + ' ' + r.title + '</a>';
+            html += '<a href="#skin-routine-' + idx + '" style="display:inline-block;padding:10px 20px;border:1px solid ' + r.borderColor + ';border-radius:24px;font-family:\'Karla\',sans-serif;font-size:13px;font-weight:500;color:' + r.color + ';text-decoration:none;background:' + r.bgColor + ';transition:all .2s;white-space:nowrap">' + r.title + '</a>';
           });
           html += '</div>';
 
           skinRoutines.forEach(function(r, idx) {
-            var routineProducts = r.ids.map(function(id) { return idMap[id]; }).filter(Boolean);
+            var routineProducts = r.steps.map(function(s) { var p = idMap[s.id]; return p ? {p:p, step:s.step} : null; }).filter(Boolean);
             if (routineProducts.length === 0) return;
+            var total = routineProducts.reduce(function(s, item) { return s + (item.p.price || 0); }, 0);
 
-            html += '<div id="skin-routine-' + idx + '" style="margin-bottom:48px;scroll-margin-top:100px">';
-            html += '<div style="margin-bottom:16px">';
-            html += '<h3 style="font-family:\'Playfair Display\',serif;font-size:24px;color:var(--text);margin:0 0 6px;font-weight:600">' + r.icon + ' ' + r.title + '</h3>';
-            html += '<p style="font-family:\'Karla\',sans-serif;font-size:14px;color:var(--muted);margin:0;line-height:1.5">' + r.desc + '</p>';
+            html += '<div id="skin-routine-' + idx + '" style="border:1px solid ' + r.borderColor + ';border-radius:16px;overflow:hidden;background:var(--white);margin-bottom:40px;scroll-margin-top:100px">';
+            html += '<div style="background:' + r.bgColor + ';padding:32px 36px 24px;border-bottom:1px solid ' + r.borderColor + '">';
+            html += '<h3 style="font-family:\'Playfair Display\',serif;font-size:26px;font-weight:600;color:' + r.color + ';margin:0 0 8px">' + r.title + '</h3>';
+            html += '<p style="font-family:\'Karla\',sans-serif;font-size:14px;color:var(--muted);margin:0;line-height:1.6;max-width:600px">' + r.desc + '</p>';
             html += '</div>';
-            html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px">';
-            routineProducts.forEach(function(p) {
-              var img = (p.image_urls || '').split(',')[0];
-              var price = p.price ? '$' + Number(p.price).toFixed(2) : '';
-              var cmp = parseFloat(p.compare_price) || 0;
-              html += '<div class="product-cell" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
-              html += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:inherit;display:block">';
-              if (cmp > p.price) { var poff = Math.round((1 - p.price/cmp)*100); html += '<span style="position:absolute;top:8px;left:8px;background:#c45040;color:#fff;font-size:11px;font-family:Karla,sans-serif;padding:3px 7px;border-radius:3px;font-weight:700;z-index:2">' + poff + '% OFF</span>'; }
-              if (img) {
-                html += '<div style="aspect-ratio:1;overflow:hidden;background:var(--cream)"><img src="' + img + '" alt="' + esc(p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy"></div>';
-              } else {
-                html += '<div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:40px">&#127807;</div>';
+
+            html += '<div style="padding:28px 36px 32px">';
+            html += '<div style="display:flex;gap:16px;overflow-x:auto;padding-bottom:8px">';
+            routineProducts.forEach(function(item, pidx) {
+              var img = (item.p.image_urls || '').split(',')[0];
+              var price = item.p.price ? '$' + Number(item.p.price).toFixed(2) : '';
+              html += '<div style="min-width:150px;max-width:150px;text-align:center;position:relative;flex:0 0 150px">';
+              if (pidx < routineProducts.length - 1) {
+                html += '<div style="position:absolute;right:-14px;top:60px;font-size:18px;color:' + r.borderColor + ';font-weight:700">\u2192</div>';
               }
-              html += '<div style="padding:12px 12px 38px">';
-              html += '<div style="font-family:\'Karla\',sans-serif;font-size:14px;font-weight:500;line-height:1.4;margin-bottom:6px">' + esc(p.name) + '</div>';
-              if (cmp > p.price) { html += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)"><span style="text-decoration:line-through;color:var(--light-text);font-weight:400;font-size:13px">$' + cmp.toFixed(2) + '</span> ' + price + '</div>'; }
-              else if (price) html += '<div style="font-family:\'Karla\',sans-serif;font-size:15px;font-weight:600;color:var(--gold)">' + price + '</div>';
-              html += '</div></a>';
-              html += '<div class="quick-add-wrap" data-id="' + p.id + '" data-name="' + esc(p.name) + '" data-price="' + p.price + '" data-img="' + (img||'') + '">';
-              html += '<div class="qa-qty"><button class="qa-minus">&minus;</button><span class="qa-num">1</span><button class="qa-plus">+</button></div>';
-              html += '<button class="qa-trigger" title="Add to cart">+</button></div>';
+              html += '<div style="font-family:\'Karla\',sans-serif;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:' + r.color + ';margin-bottom:10px">' + item.step + '</div>';
+              html += '<a href="/product.html?id=' + item.p.id + '" style="text-decoration:none;color:inherit;display:block">';
+              html += '<div style="width:110px;height:110px;margin:0 auto 12px;border-radius:12px;overflow:hidden;background:var(--cream);border:1px solid var(--border);display:flex;align-items:center;justify-content:center">';
+              if (img) { html += '<img src="' + img + '" alt="' + esc(item.p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy">'; }
+              else { html += '<span style="font-size:32px;opacity:.3">\uD83E\uDDF4</span>'; }
               html += '</div>';
+              html += '<div style="font-family:\'Karla\',sans-serif;font-size:13px;font-weight:500;color:var(--text);line-height:1.3;margin-bottom:4px">' + esc(item.p.name) + '</div>';
+              if (price) html += '<div style="font-family:\'Inter\',sans-serif;font-size:14px;font-weight:600;color:var(--gold)">' + price + '</div>';
+              html += '</a></div>';
             });
+            html += '</div>';
+
+            if (total > 0) {
+              html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);flex-wrap:wrap;gap:12px">';
+              html += '<div><span style="font-family:\'Karla\',sans-serif;font-size:13px;color:var(--muted)">Complete routine</span>';
+              html += '<span style="font-family:\'Inter\',sans-serif;font-size:18px;font-weight:700;color:var(--text);margin-left:12px">$' + total.toFixed(2) + '</span></div>';
+              html += '<button class="add-routine-btn" data-routine="' + idx + '" style="font-family:\'Karla\',sans-serif;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;background:' + r.color + ';color:var(--white);border:none;border-radius:6px;padding:12px 28px;cursor:pointer;transition:opacity .2s" onmouseover="this.style.opacity=\'0.85\'" onmouseout="this.style.opacity=\'1\'">Add Routine to Cart</button>';
+              html += '</div>';
+            }
             html += '</div></div>';
           });
 
           document.getElementById('collections').innerHTML = html;
+
+          document.getElementById('collections').addEventListener('click', function(e) {
+            var btn = e.target.closest('.add-routine-btn');
+            if (!btn) return;
+            e.preventDefault();
+            var rIdx = parseInt(btn.dataset.routine);
+            var routine = skinRoutines[rIdx];
+            if (!routine) return;
+            var cart = getCart();
+            routine.steps.forEach(function(s) {
+              var p = idMap[s.id];
+              if (!p) return;
+              var img = (p.image_urls || '').split(',')[0];
+              var existing = cart.find(function(i) { return i.id === p.id; });
+              if (existing) { existing.qty++; }
+              else { cart.push({ id: p.id, name: p.name, price: p.price, image: img, qty: 1 }); }
+            });
+            saveCart(cart);
+            updateCartCount();
+            btn.textContent = '\u2713 Added!';
+            btn.style.background = '#3a8a2e';
+            showCartToast(routine.title, '', routine.steps.length);
+            setTimeout(function() { btn.textContent = 'Add Routine to Cart'; btn.style.background = routine.color; }, 2000);
+          });
           return;
         }
 
