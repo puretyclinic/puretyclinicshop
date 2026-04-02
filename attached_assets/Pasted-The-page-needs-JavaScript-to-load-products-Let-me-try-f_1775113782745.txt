@@ -1,0 +1,65 @@
+The page needs JavaScript to load products. Let me try fetching individual product pages directly.Products load via JavaScript so I can't scrape the list. Let me fetch each known product ID directly to get names and prices.All JS-rendered too — prices and names won't load. I already have all the product IDs from your existing pages though. Let me try fetching the Phyto-C product pages directly to get any products I'm missing.I found two more products I didn't have — Hyper-C and Hyper-White. Let me now fetch their product IDs from the Purety shop and any other missing ones.I found Hyper-C and Hyper-White use slug-based URLs, not ID numbers. Let me grab their product pages to confirm their affiliate links.Good — Hyper-C and Hyper-White use slug-based URLs on Purety, not ID numbers. I have everything I need. Here are all the skincare and beauty products organized into complete routines:
+
+---
+
+**ANTI-AGING ROUTINE**
+
+1. Soothing Cleanser — $36 — https://www.phyto-c.com/products/soothing-cleanser
+2. Balancing Toner — $36 — https://puretyclinicshop.com/product.html?id=55
+3. Hyper-C Serum (20% Vitamin C + peptides) — https://puretyclinicshop.com/products/hyper-c-15ml
+4. Hyper-Lift Serum (peptides + firming) — $75 — https://puretyclinicshop.com/product.html?id=59
+5. SuperHeal O-Live Gel (moisturizer) — $120 — https://puretyclinicshop.com/product.html?id=57
+6. Tatcha Silk Sunscreen SPF 50 — https://go.shopmy.us/p-46963171
+
+Bundle option: 2-Step Superheal Anti-Aging System — $268 — https://puretyclinicshop.com/product.html?id=37
+
+---
+
+**ACNE ROUTINE**
+
+1. Soothing Cleanser — $36 — https://www.phyto-c.com/products/soothing-cleanser
+2. Balancing Toner — $36 — https://puretyclinicshop.com/product.html?id=55
+3. Active Advanced Serum (multi-acid + retinol) — $144 — https://puretyclinicshop.com/product.html?id=33
+4. SuperHeal O-Live Gel (moisturizer) — $120 — https://puretyclinicshop.com/product.html?id=57
+5. Tatcha Silk Sunscreen SPF 50 — https://go.shopmy.us/p-46963171
+
+---
+
+**DRY SKIN ROUTINE**
+
+1. Soothing Cleanser — $36 — https://www.phyto-c.com/products/soothing-cleanser
+2. Balancing Toner — $36 — https://puretyclinicshop.com/product.html?id=55
+3. B5 Gel (hyaluronic acid + vitamin B5) — $68 — https://puretyclinicshop.com/product.html?id=53
+4. SuperHeal O-Live Gel (moisturizer) — $120 — https://puretyclinicshop.com/product.html?id=57
+5. Tatcha Silk Sunscreen SPF 50 — https://go.shopmy.us/p-46963171
+
+---
+
+**HYPERPIGMENTATION ROUTINE**
+
+1. Soothing Cleanser — $36 — https://www.phyto-c.com/products/soothing-cleanser
+2. Balancing Toner — $36 — https://puretyclinicshop.com/product.html?id=55
+3. Selenium in C Serum (vitamin C antioxidant) — $155 — https://puretyclinicshop.com/product.html?id=58
+4. Hyper-White Serum (brightening + AHAs/BHAs) — https://puretyclinicshop.com/products/hyper-white-15ml
+5. SuperHeal O-Live Gel (moisturizer) — $120 — https://puretyclinicshop.com/product.html?id=57
+6. Tatcha Silk Sunscreen SPF 50 — https://go.shopmy.us/p-46963171
+
+---
+
+**EYE CARE ROUTINE**
+
+1. Soothing Cleanser — $36 — https://www.phyto-c.com/products/soothing-cleanser
+2. Eye Firming Cream (vitamin C + hyaluronic acid, crow's feet + dark circles) — https://puretyclinicshop.com/product.html?id=59
+
+---
+
+**HAIR CARE ROUTINE**
+
+1. Flawless Beauty Collagen Generator (skin, hair + nail support supplement) — https://puretyclinicshop.com/products/flawless-beauty
+
+---
+
+**NOTES FOR REPLIT:**
+- Hyper-C and Hyper-White use full slug URLs, not ID numbers — they're newer products on the Purety shop
+- Prices for Hyper-C, Hyper-White, and Flawless Beauty weren't publicly accessible since the shop loads via JavaScript — you'll want to check those three prices directly on the site before displaying them
+- All other prices are confirmed from your existing routines
