@@ -209,6 +209,34 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_purety_product_sections_pid ON purety_product_sections(product_id);
 `);
 
+// ─── Migrations: add slug column + blog_posts table ─────────
+try {
+  const cols = db.prepare("PRAGMA table_info(purety_products)").all();
+  if (!cols.some(c => c.name === 'slug')) {
+    db.exec("ALTER TABLE purety_products ADD COLUMN slug TEXT");
+    console.log('[purety-db] added slug column to purety_products');
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS idx_purety_products_slug ON purety_products(slug)");
+} catch (e) { console.error('[purety-db] slug migration failed:', e.message); }
+
+// ─── Blog Posts ─────────────────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS purety_blog_posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT UNIQUE NOT NULL,
+    title TEXT NOT NULL,
+    excerpt TEXT,
+    body TEXT,
+    hero_image TEXT,
+    author TEXT DEFAULT 'Dr. Dena & Jonathan Birch',
+    status TEXT DEFAULT 'published' CHECK(status IN ('draft','published')),
+    published_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_purety_blog_posts_status ON purety_blog_posts(status);
+  CREATE INDEX IF NOT EXISTS idx_purety_blog_posts_published ON purety_blog_posts(published_at);
+`);
+
 console.log('[purety-db] Database initialized at', DB_PATH);
 
 module.exports = db;

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title><!--TITLE--></title>
+<meta name="description" content="<!--DESCRIPTION-->">
+<meta property="og:title" content="<!--TITLE-->">
+<meta property="og:description" content="<!--DESCRIPTION-->">
+<meta property="og:type" content="article">
+<meta property="og:url" content="<!--OG_URL-->">
+<meta name="theme-color" content="#ab8c52">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Domine:wght@400;700&family=Inter:wght@400;500;600&family=Karla:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="<!--CANONICAL-->">
+<!--JSONLD-->
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--gold:#ab8c52;--gold-light:#c4a86e;--gold-bg:#f5edd8;--cream:#faf8f4;--white:#fff;--text:#1a1a1a;--muted:#666;--light-text:#999;--border:#e5e0d8}
+body{background:var(--white);color:var(--text);font-family:'Inter',sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-decoration:none}
+img{max-width:100%;display:block}
+button{cursor:pointer;border:none;background:none;font-family:inherit}
+.announce-bar{background:var(--gold);color:var(--white);font-size:13px;font-family:'Karla',sans-serif;overflow:hidden;height:36px;display:flex;align-items:center}
+.announce-track{display:flex;animation:marquee 20s linear infinite;white-space:nowrap}
+.announce-track span{padding:0 40px}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.header{background:var(--white);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.header-logo{text-decoration:none;display:flex;align-items:center;gap:10px}
+.header-icon{width:40px;height:40px;object-fit:contain}
+.header-logo h1{font-size:17px;letter-spacing:2.5px;color:var(--gold);font-weight:700;font-family:'Domine',serif}
+.header-logo .tagline{font-size:11px;color:var(--light-text);display:block;margin-top:2px;font-family:'Karla',sans-serif}
+.nav{display:flex;align-items:center;gap:24px}
+.nav a{color:var(--text);font-size:14px;font-family:'Karla',sans-serif}
+.nav a:hover{color:var(--gold)}
+.main-wrap{max-width:960px;margin:0 auto;padding:40px 24px 60px}
+.blog-header{text-align:center;margin-bottom:40px}
+.blog-header h1{font-size:clamp(28px,4vw,42px);font-family:'Domine',serif;margin-bottom:12px}
+.blog-header p{font-size:16px;color:var(--muted);font-family:'Karla',sans-serif;max-width:620px;margin:0 auto}
+.blog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px}
+.blog-card{background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.blog-card:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.blog-card a{color:inherit;display:block}
+.blog-card img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.blog-card-body{padding:20px}
+.blog-card h3{font-size:19px;font-family:'Domine',serif;margin-bottom:8px;line-height:1.3}
+.blog-meta{font-size:12px;color:var(--light-text);font-family:'Karla',sans-serif;margin-bottom:10px;letter-spacing:.3px}
+.blog-excerpt{font-size:14px;color:var(--muted);font-family:'Karla',sans-serif;margin-bottom:12px}
+.read-more{font-size:13px;color:var(--gold);font-weight:600;font-family:'Karla',sans-serif}
+.blog-post{max-width:720px;margin:0 auto}
+.post-hero{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-bottom:28px}
+.post-header{margin-bottom:24px}
+.post-meta{font-size:13px;color:var(--light-text);font-family:'Karla',sans-serif;margin-bottom:14px;letter-spacing:.5px;text-transform:uppercase}
+.post-header h1{font-size:clamp(26px,4vw,40px);font-family:'Domine',serif;line-height:1.25;margin-bottom:16px}
+.post-lede{font-size:18px;color:var(--muted);font-family:'Karla',sans-serif;line-height:1.6}
+.post-body{font-family:'Karla',sans-serif;font-size:17px;color:var(--text);line-height:1.85}
+.post-body h2{font-family:'Domine',serif;font-size:26px;margin:36px 0 14px;color:var(--text)}
+.post-body h3{font-family:'Domine',serif;font-size:20px;margin:28px 0 10px}
+.post-body p{margin-bottom:18px}
+.post-body ul,.post-body ol{margin:0 0 18px 24px}
+.post-body li{margin-bottom:8px}
+.post-body blockquote{border-left:3px solid var(--gold);padding:8px 20px;margin:24px 0;color:var(--muted);font-style:italic;background:var(--cream)}
+.post-body a{color:var(--gold);border-bottom:1px solid var(--gold-light)}
+.post-body strong{color:var(--text)}
+.post-cta{text-align:center;margin:48px 0 32px;padding:32px;background:var(--cream);border-radius:8px}
+.btn{display:inline-block;background:var(--gold);color:var(--white);padding:14px 36px;font-size:14px;font-family:'Karla',sans-serif;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;transition:background .2s}
+.btn:hover{background:#8a6f3e;color:var(--white)}
+.blog-related{margin-top:56px;padding-top:40px;border-top:1px solid var(--border)}
+.blog-related h3{font-family:'Domine',serif;font-size:22px;margin-bottom:20px;text-align:center}
+.footer{background:var(--cream);border-top:1px solid var(--border);padding:48px 24px 32px;margin-top:40px}
+.footer-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:40px}
+.footer h4{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text);margin-bottom:16px;font-family:'Karla',sans-serif;font-weight:600}
+.footer a{display:block;color:var(--muted);font-size:13px;font-family:'Karla',sans-serif;margin-bottom:8px}
+.footer a:hover{color:var(--gold)}
+.footer .about-col p{font-size:13px;color:var(--muted);line-height:1.7;font-family:'Karla',sans-serif}
+.footer-bottom{max-width:1100px;margin:32px auto 0;padding-top:24px;border-top:1px solid var(--border);text-align:center}
+.footer-bottom p{font-size:12px;color:var(--light-text);font-family:'Karla',sans-serif}
+.footer .disclaimer{font-size:11px;color:var(--light-text);max-width:700px;margin:24px auto 0;text-align:center;line-height:1.6}
+.hamburger{display:none;flex-direction:column;gap:4px;padding:4px;cursor:pointer}
+.hamburger span{width:22px;height:2px;background:var(--text);border-radius:1px}
+@media(max-width:768px){.nav{display:none}.hamburger{display:flex}.footer-inner{grid-template-columns:1fr 1fr;gap:24px}}
+@media(max-width:480px){.footer-inner{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="announce-bar"><div class="announce-track"><span>Free Shipping on Orders $120+</span><span>Doctor-Formulated &amp; Clinically Tested</span><span>Trusted by Families Nationwide</span><span>Free Shipping on Orders $120+</span><span>Doctor-Formulated &amp; Clinically Tested</span><span>Trusted by Families Nationwide</span></div></div>
+<header class="header">
+  <a href="/" class="header-logo"><img src="/images/purety-logo.png" alt="Purety" class="header-icon"><span><h1>PURETY CLINIC SHOP</h1><span class="tagline">Dr. Dena &amp; Jonathan Birch</span></span></a>
+  <nav class="nav">
+    <a href="/">Home</a>
+    <a href="/collections.html">Products</a>
+    <a href="/blog">Journal</a>
+    <a href="/start-here.html">Start Here</a>
+    <a href="/about.html">About</a>
+  </nav>
+</header>
+<main class="main-wrap">
+<!--CONTENT-->
+</main>
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="about-col"><h4>Purety Clinic Shop</h4><p>Doctor-formulated supplements, children's remedies, and diagnostic testing curated by Dr. Dena &amp; Jonathan Birch.</p></div>
+    <div><h4>Shop</h4><a href="/collections.html">All Products</a><a href="/collections/childrens-health">Children's Health</a><a href="/collections/vitamins">Vitamins &amp; Supplements</a><a href="/collections/skin-and-beauty">Skin Care</a><a href="/collections/testing-and-diagnostics">Test Kits</a></div>
+    <div><h4>Information</h4><a href="/blog">Journal</a><a href="/start-here.html">Start Here</a><a href="/about.html">About Us</a><a href="/contact.html">Contact</a><a href="/faq.html">FAQ</a></div>
+    <div><h4>Policies</h4><a href="/shipping.html">Shipping &amp; Returns</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a></div>
+  </div>
+  <div class="footer-bottom"><p>&copy; 2026 Purety Clinic Shop. All rights reserved.</p></div>
+  <p class="disclaimer">These statements have not been evaluated by the Food and Drug Administration. Products are not intended to diagnose, treat, cure, or prevent any disease. Always consult with a qualified healthcare professional before starting any supplement regimen.</p>
+</footer>
+<script src="/chat-widget.js" defer></script>
+</body>
+</html>
