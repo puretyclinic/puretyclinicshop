@@ -216,7 +216,7 @@ try {
     db.exec("ALTER TABLE purety_products ADD COLUMN slug TEXT");
     console.log('[purety-db] added slug column to purety_products');
   }
-  db.exec("CREATE INDEX IF NOT EXISTS idx_purety_products_slug ON purety_products(slug)");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_purety_products_slug_unique ON purety_products(slug) WHERE slug IS NOT NULL AND slug != ''");
 } catch (e) { console.error('[purety-db] slug migration failed:', e.message); }
 
 // ─── Blog Posts ─────────────────────────────────────────────

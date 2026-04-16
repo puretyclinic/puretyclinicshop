@@ -240,7 +240,7 @@
         <div class="pc-card-name">${product.name}</div>
         <div class="pc-card-price">$${parseFloat(product.price).toFixed(2)}</div>
       </div>
-      <a class="pc-card-link" href="/product.html?id=${product.id}">View Product →</a>
+      <a class="pc-card-link" href="${product.slug ? '/products/'+product.slug : '/product.html?id='+product.id}">View Product →</a>
     `;
     container.appendChild(card);
     container.scrollTop = container.scrollHeight;

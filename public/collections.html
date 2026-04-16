@@ -236,7 +236,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 
 <!-- View All Tab -->
 <div style="max-width:1000px;margin:0 auto;padding:8px 20px 0">
-  <a href="/collections.html?cat=all" style="display:inline-block;padding:8px 20px;background:var(--gold-bg);color:var(--gold);font-family:'Karla',sans-serif;font-size:13px;font-weight:600;letter-spacing:.5px;text-decoration:none;text-transform:uppercase;border-radius:20px;transition:background .2s,color .2s" onmouseover="this.style.background='var(--gold)';this.style.color='#fff'" onmouseout="this.style.background='var(--gold-bg)';this.style.color='var(--gold)'">View All Products</a>
+  <a href="/collections.html" style="display:inline-block;padding:8px 20px;background:var(--gold-bg);color:var(--gold);font-family:'Karla',sans-serif;font-size:13px;font-weight:600;letter-spacing:.5px;text-decoration:none;text-transform:uppercase;border-radius:20px;transition:background .2s,color .2s" onmouseover="this.style.background='var(--gold)';this.style.color='#fff'" onmouseout="this.style.background='var(--gold-bg)';this.style.color='var(--gold)'">View All Products</a>
 </div>
 
 <!-- Collections -->
@@ -275,10 +275,10 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     <div>
       <h4>Shop</h4>
       <a href="/collections.html">All Products</a>
-      <a href="/collections.html?cat=Children%27s+Health">Children's Health</a>
-      <a href="/collections.html?cat=Vitamins">Vitamins &amp; Supplements</a>
-      <a href="/collections.html?cat=Skin+%26+Beauty">Skin Care</a>
-      <a href="/collections.html?cat=Testing+%26+Diagnostics">Test Kits</a>
+      <a href="/collections/childrens-health">Children's Health</a>
+      <a href="/collections/vitamins">Vitamins &amp; Supplements</a>
+      <a href="/collections/skin-and-beauty">Skin Care</a>
+      <a href="/collections/testing-and-diagnostics">Test Kits</a>
     </div>
     <div>
       <h4>Information</h4>
@@ -547,7 +547,7 @@ function subscribeNL(e) {
   var filterCat = (window.__COLLECTION_CATEGORY__ || params.get("cat"));
 
   if (filterCat) {
-    var viewAllTab = document.querySelector('[href="/collections.html?cat=all"]');
+    var viewAllTab = document.querySelector('[href="/collections.html"]');
     if (viewAllTab) viewAllTab.parentElement.style.display = 'none';
   }
 
@@ -639,7 +639,7 @@ function subscribeNL(e) {
             html += '<p style="font-family:\'Karla\',sans-serif;font-size:14px;color:var(--muted);margin:0 0 20px;line-height:1.7">Correct fine lines and wrinkles, visibly improve elasticity, correct age spots and hydrate your skin with this powerful anti-aging dual approach system. The perfect first step into clinical skincare.</p>';
             html += '<div style="font-family:\'Inter\',sans-serif;font-size:22px;font-weight:700;color:var(--gold);margin-bottom:20px">$' + Number(heroProduct.price).toFixed(2) + '</div>';
             html += '<div style="display:flex;gap:12px;flex-wrap:wrap">';
-            html += '<a href="/product.html?id=37" style="display:inline-block;padding:14px 32px;background:var(--gold);color:var(--white);text-decoration:none;border-radius:6px;font-family:\'Karla\',sans-serif;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;transition:opacity .2s" onmouseover="this.style.opacity=\'0.85\'" onmouseout="this.style.opacity=\'1\'">View Product</a>';
+            html += '<a href="/products/" style="display:inline-block;padding:14px 32px;background:var(--gold);color:var(--white);text-decoration:none;border-radius:6px;font-family:\'Karla\',sans-serif;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;transition:opacity .2s" onmouseover="this.style.opacity=\'0.85\'" onmouseout="this.style.opacity=\'1\'">View Product</a>';
             html += '<button class="quick-add-wrap" data-id="37" data-name="' + esc(heroProduct.name) + '" data-price="' + heroProduct.price + '" data-img="' + (heroImg||'') + '" style="padding:14px 32px;background:var(--white);color:var(--gold);border:2px solid var(--gold);border-radius:6px;font-family:\'Karla\',sans-serif;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s" onclick="var cart=getCart();var ex=cart.find(function(i){return i.id===37});if(ex){ex.qty++}else{cart.push({id:37,name:\'' + heroProduct.name.replace(/'/g, "\\'") + '\',price:' + heroProduct.price + ',image:\'' + (heroImg||'') + '\',qty:1})}saveCart(cart);updateCartCount();showCartToast(\'' + heroProduct.name.replace(/'/g, "\\'") + '\',\'' + (heroImg||'') + '\',1);this.textContent=\'\\u2713 Added!\';var b=this;setTimeout(function(){b.textContent=\'Add to Cart\'},2000)" onmouseover="this.style.background=\'var(--gold-bg)\'" onmouseout="this.style.background=\'var(--white)\'">Add to Cart</button>';
             html += '</div>';
             html += '</div></div>';
@@ -674,7 +674,7 @@ function subscribeNL(e) {
                 html += '<div style="position:absolute;right:-14px;top:60px;font-size:18px;color:' + r.borderColor + ';font-weight:700">\u2192</div>';
               }
               html += '<div style="font-family:\'Karla\',sans-serif;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:' + r.color + ';margin-bottom:10px">' + item.step + '</div>';
-              html += '<a href="/product.html?id=' + item.p.id + '" style="text-decoration:none;color:inherit;display:block">';
+              html += '<a href="' + (item.p.slug ? '/products/'+item.p.slug : '/product.html?id='+item.p.id) + '" style="text-decoration:none;color:inherit;display:block">';
               html += '<div style="width:110px;height:110px;margin:0 auto 12px;border-radius:12px;overflow:hidden;background:var(--cream);border:1px solid var(--border);display:flex;align-items:center;justify-content:center">';
               if (img) { html += '<img src="' + img + '" alt="' + esc(item.p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy">'; }
               else { html += '<span style="font-size:32px;opacity:.3">\uD83E\uDDF4</span>'; }
@@ -791,7 +791,7 @@ function subscribeNL(e) {
           }
         });
 
-        html += '<a href="/collections.html?cat=' + slug + '" class="collection-card' + isFeatured + '">'
+        html += '<a href="/collections/' + slug + '" class="collection-card' + isFeatured + '">'
           + '<div class="collection-banner">'
           + '<h3>' + esc(cat) + '</h3>'
           + '<p>' + meta.desc + '</p>'

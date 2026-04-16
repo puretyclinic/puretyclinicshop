@@ -302,6 +302,7 @@ app.post('/api/products', (req, res) => {
     const result = db.prepare(
       'INSERT INTO purety_products (name, description, price, category, image_urls, stock_status, proprietary, source_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(name, description || null, price || null, category || null, image_urls || null, stock_status || 'in_stock', proprietary ? 1 : 0, source_url || null);
+    try { slugs.populateProductSlugs(); } catch(e) {}
     const product = db.prepare('SELECT * FROM purety_products WHERE id = ?').get(result.lastInsertRowid);
     res.json(product);
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -309,6 +310,7 @@ app.post('/api/products', (req, res) => {
 
 app.get('/api/products/:id', (req, res) => {
   try {
+    try { slugs.populateProductSlugs(); } catch(e) {}
     const product = db.prepare('SELECT * FROM purety_products WHERE id = ?').get(req.params.id);
     if (!product) return res.status(404).json({ error: 'Product not found' });
     const sections = db.prepare('SELECT section_title, section_content FROM purety_product_sections WHERE product_id = ? ORDER BY sort_order').all(req.params.id);
