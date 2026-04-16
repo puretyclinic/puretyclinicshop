@@ -21,6 +21,16 @@ shopifySync.setDb(db);
 // Populate slugs for any products missing them
 try { slugs.populateProductSlugs(); } catch (e) { console.error('[slugs] populate error:', e.message); }
 
+// Ensure starter blog posts exist (idempotent — only seeds if table is empty)
+try {
+  const { c } = db.prepare("SELECT COUNT(*) as c FROM purety_blog_posts").get();
+  if (!c) {
+    console.log('[blog] seeding starter articles…');
+    require('./scripts/seed-blog');
+    require('./scripts/expand-blog');
+  }
+} catch (e) { console.error('[blog] seed error:', e.message); }
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 const ADMIN_PW = process.env.ADMIN_PW || 'BIRCH';
@@ -884,7 +894,6 @@ app.get('/sitemap.xml', (req, res) => {
   const today = new Date().toISOString().split('T')[0];
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
   xml += `  <url><loc>https://puretyclinicshop.com/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n`;
-  xml += `  <url><loc>https://puretyclinicshop.com/collections.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
   xml += `  <url><loc>https://puretyclinicshop.com/bundles.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
   xml += `  <url><loc>https://puretyclinicshop.com/practitioners.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>\n`;
   xml += `  <url><loc>https://puretyclinicshop.com/about.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>\n`;
@@ -968,6 +977,14 @@ function renderBlogPost(post) {
   html = html.replace('<!--CONTENT-->', content);
   return html;
 }
+
+app.get('/api/blog-posts', (req, res) => {
+  try {
+    const limit = Math.max(1, Math.min(20, parseInt(req.query.limit) || 10));
+    const posts = db.prepare("SELECT slug, title, excerpt, hero_image, author, published_at FROM purety_blog_posts WHERE status='published' ORDER BY published_at DESC LIMIT ?").all(limit);
+    res.json({ posts });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
 
 app.get('/blog', (req, res) => {
   logPageview(req);

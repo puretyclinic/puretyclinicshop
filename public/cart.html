@@ -267,10 +267,10 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     <div>
       <h4>Shop</h4>
       <a href="/collections.html">All Products</a>
-      <a href="/collections.html?cat=Children%27s+Health">Children's Health</a>
-      <a href="/collections.html?cat=Vitamins">Vitamins &amp; Supplements</a>
-      <a href="/collections.html?cat=Skin+%26+Beauty">Skin Care</a>
-      <a href="/collections.html?cat=Testing+%26+Diagnostics">Test Kits</a>
+      <a href="/collections/childrens-health">Children's Health</a>
+      <a href="/collections/supplements">Vitamins &amp; Supplements</a>
+      <a href="/collections/skincare">Skin Care</a>
+      <a href="/collections/testing-and-diagnostics">Test Kits</a>
     </div>
     <div>
       <h4>Information</h4>
@@ -349,7 +349,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
           if(picks.length < 4) picks = products.slice(0,4);
           grid.innerHTML = picks.map(function(p){
             var img = (p.image_urls||'').split(',')[0];
-            return '<a href="/product.html?id='+p.id+'" style="background:#fff;border:1px solid #e5e0d8;overflow:hidden;text-decoration:none;color:inherit">'
+            return '<a href="/products/' + (p.slug || ('product.html?id=' + p.id)) + '" style="background:#fff;border:1px solid #e5e0d8;overflow:hidden;text-decoration:none;color:inherit">'
               + (img ? '<img src="'+img+'" alt="'+p.name+'" style="width:100%;aspect-ratio:1;object-fit:cover" loading="lazy">' : '')
               + '<div style="padding:10px"><div style="font-size:12px;color:#333;line-height:1.3;margin-bottom:4px">'+p.name+'</div><div style="font-size:14px;font-weight:bold;color:#ab8c52">$'+p.price.toFixed(2)+'</div></div></a>';
           }).join('');
@@ -577,7 +577,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
         var img = (p.image_urls || '').split(',')[0];
         html += '<div style="background:#fff;border:1px solid #e8e4de;overflow:hidden;position:relative;transition:transform .2s"'
           + ' onmouseover="this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.transform=\'\'">'
-          + '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:inherit">'
+          + '<a href="/products/' + (p.slug || ('product.html?id=' + p.id)) + '" style="text-decoration:none;color:inherit">'
           + (img ? '<img src="' + img + '" alt="' + p.name + '" style="width:100%;aspect-ratio:1;object-fit:cover" loading="lazy">' : '')
           + '<div style="padding:10px 10px 36px"><div style="font-size:12px;line-height:1.3;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + p.name + '</div>'
           + '<div style="font-size:14px;font-weight:bold;color:#ab8c52">$' + parseFloat(p.price).toFixed(2) + '</div></div></a>'

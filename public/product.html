@@ -455,10 +455,10 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     <div>
       <h4>Shop</h4>
       <a href="/collections.html">All Products</a>
-      <a href="/collections.html?cat=Children%27s+Health">Children's Health</a>
-      <a href="/collections.html?cat=Vitamins">Vitamins &amp; Supplements</a>
-      <a href="/collections.html?cat=Skin+%26+Beauty">Skin Care</a>
-      <a href="/collections.html?cat=Testing+%26+Diagnostics">Test Kits</a>
+      <a href="/collections/childrens-health">Children's Health</a>
+      <a href="/collections/supplements">Vitamins &amp; Supplements</a>
+      <a href="/collections/skincare">Skin Care</a>
+      <a href="/collections/testing-and-diagnostics">Test Kits</a>
     </div>
     <div>
       <h4>Information</h4>
@@ -811,7 +811,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       bhtml += '<span style="background:var(--gold);color:#fff;padding:4px 12px;font-size:12px;font-family:\'Karla\',sans-serif;font-weight:700;letter-spacing:.5px">SAVE $' + savings + '</span>';
       bhtml += '</div>';
       kits.forEach(function(k) {
-        bhtml += '<a href="/product.html?id=' + k.id + '" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);text-decoration:none;transition:opacity .2s" onmouseover="this.style.opacity=\'0.7\'" onmouseout="this.style.opacity=\'1\'">';
+        bhtml += '<a href="/products/' + (k.slug || ('product.html?id=' + k.id)) + '" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);text-decoration:none;transition:opacity .2s" onmouseover="this.style.opacity=\'0.7\'" onmouseout="this.style.opacity=\'1\'">';
         bhtml += '<span style="font-size:14px;font-family:\'Karla\',sans-serif;color:var(--text)">' + k.name + '</span>';
         bhtml += '<span style="font-size:13px;font-family:\'Karla\',sans-serif;color:var(--muted)">$' + k.price.toFixed(2) + '</span>';
         bhtml += '</a>';
@@ -1112,12 +1112,12 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: p.name,
-      url: 'https://puretyclinicshop.com/product.html?id=' + p.id,
+      url: 'https://puretyclinicshop.com/products/' + (p.slug || ('product.html?id=' + p.id)),
       description: (p.description || '').replace(/<[^>]*>/g, '').substring(0, 500),
       brand: { '@type': 'Brand', name: 'Purety Clinic' },
       offers: {
         '@type': 'Offer',
-        url: 'https://puretyclinicshop.com/product.html?id=' + p.id,
+        url: 'https://puretyclinicshop.com/products/' + (p.slug || ('product.html?id=' + p.id)),
         price: price.toFixed(2),
         priceCurrency: 'USD',
         availability: status === 'in_stock' ? 'https://schema.org/InStock' : (status === 'low_stock' || status === 'limited') ? 'https://schema.org/LimitedAvailability' : 'https://schema.org/OutOfStock',
@@ -1264,7 +1264,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
         document.getElementById('relatedSection').style.display = 'block';
         document.getElementById('relatedGrid').innerHTML = related.map(function(r){
           var img = (r.image_urls || '').split(',')[0];
-          return '<a href="/product.html?id=' + r.id + '" class="related-card">'
+          return '<a href="/products/' + (r.slug || ('product.html?id=' + r.id)) + '" class="related-card">'
             + (img ? '<img src="' + img + '" alt="' + esc(r.name) + '" loading="lazy">' : '')
             + '<div class="card-body">'
             + '<div class="card-name">' + esc(r.name) + '</div>'
@@ -1284,7 +1284,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
             + '</div>'
             + fbt.map(function(f){
               var fimg = (f.image_urls || '').split(',')[0];
-              return '<a href="/product.html?id=' + f.id + '" class="related-card">'
+              return '<a href="/products/' + (f.slug || ('product.html?id=' + f.id)) + '" class="related-card">'
                 + (fimg ? '<img src="' + fimg + '" alt="' + esc(f.name) + '" loading="lazy">' : '')
                 + '<div class="card-body">'
                 + '<div class="card-name">' + esc(f.name) + '</div>'
@@ -1305,7 +1305,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
           document.getElementById('recentSection').style.display = 'block';
           document.getElementById('recentGrid').innerHTML = mapped.map(function(r){
             var img = (r.image_urls || r.img || '').split(',')[0];
-            return '<a href="/product.html?id=' + r.id + '" class="related-card">'
+            return '<a href="/products/' + (r.slug || ('product.html?id=' + r.id)) + '" class="related-card">'
               + (img ? '<img src="' + img + '" alt="' + esc(r.name) + '" loading="lazy">' : '')
               + '<div class="card-body">'
               + '<div class="card-name">' + esc(r.name) + '</div>'
@@ -1409,7 +1409,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
   document.getElementById('miniCartContinue').addEventListener('click', closeMiniCart);
 
   // ── Reviews ──
-  var pid = new URLSearchParams(window.location.search).get('id');
+  var pid = window.__PRODUCT_ID__ || new URLSearchParams(window.location.search).get('id');
   if(pid){
     fetch('/api/reviews/' + pid).then(function(r){ return r.json(); }).then(function(data){
       var summary = document.getElementById('reviewSummary');
@@ -1487,5 +1487,5 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', renderFAQ); else renderFAQ();
 })();
-</script><section id="productFAQ" style="max-width:1100px;margin:0 auto 60px;padding:0 24px"></section></body>
+</script><section id="productRelatedArticles" style="max-width:1100px;margin:60px auto 0;padding:0 24px"></section><section id="productFAQ" style="max-width:1100px;margin:0 auto 60px;padding:0 24px"></section></body>
 </html>
