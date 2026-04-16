@@ -559,7 +559,7 @@ function renderRow(containerId, products) {
   c.innerHTML = products.map(p => {
     const img = p.image_urls ? p.image_urls.split(',')[0].trim() : '';
     return '<div class="product-card">' +
-      '<a class="card-link" href='/products/' + (p.slug || ('../product.html?id=' + p.id))+'">' +
+      '<a class="card-link" href="/products/' + (p.slug || ('product.html?id=' + p.id)) + '">' +
         '<div class="img-wrap">' +
           (img ? '<img src="'+img+'" alt="'+esc(p.name)+'" loading="lazy">' : '<div style="color:#ccc;font-size:13px">No image</div>') +
         '</div>' +

@@ -178,7 +178,8 @@ app.get('/collections/:slug', (req, res) => {
     html = html.replace(/<meta property="og:title" content="Collections[^"]*">/, '');
     html = html.replace(/<meta property="og:description" content="Browse health[^"]*">/, '');
     const metaTags = `\n<link rel="canonical" href="${canonical}">\n<meta name="description" content="Shop ${safeCat} products from Purety Clinic. ${count.c} doctor-curated items available.">\n<meta property="og:title" content="${safeCat} — Purety Clinic">\n<meta property="og:description" content="Shop ${safeCat} products from Purety Clinic. Curated by Dr. Dena and Dr. Jonathan Birch.">\n<meta property="og:url" content="${canonical}">\n`;
-    html = html.replace('</title>', `</title>${metaTags}`);
+    const bootCol = `\n<script>window.__COLLECTION_CATEGORY__=${JSON.stringify(cat)};window.__COLLECTION_SLUG__=${JSON.stringify(req.params.slug)};</script>\n`;
+    html = html.replace('</title>', `</title>${metaTags}${bootCol}`);
     res.send(html);
   } catch (e) {
     res.sendFile(path.join(__dirname, 'public', 'collections.html'));
@@ -934,6 +935,7 @@ function renderBlogList() {
   html = html.replace('<!--DESCRIPTION-->', 'Health and wellness articles from Dr. Dena and Jonathan Birch covering supplements, diagnostic testing, children\'s health, and whole-body wellness.');
   html = html.replace('<!--CANONICAL-->', 'https://puretyclinicshop.com/blog');
   html = html.replace('<!--OG_URL-->', 'https://puretyclinicshop.com/blog');
+  html = html.replace(/<!--OG_IMAGE-->/g, posts[0] && posts[0].hero_image ? posts[0].hero_image : 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png');
   html = html.replace('<!--JSONLD-->', '<script type="application/ld+json">' + JSON.stringify(itemListLd) + '</script>\n<script type="application/ld+json">' + JSON.stringify({
     '@context':'https://schema.org','@type':'Blog','name':'Purety Clinic Journal','url':'https://puretyclinicshop.com/blog',
     'blogPost': posts.map(p => ({ '@type':'BlogPosting', headline: p.title, url: 'https://puretyclinicshop.com/blog/' + p.slug, datePublished: p.published_at, author: { '@type':'Person', name: p.author || 'Dr. Dena & Jonathan Birch' } }))
@@ -954,6 +956,7 @@ function renderBlogPost(post) {
   html = html.replace('<!--DESCRIPTION-->', safeExcerpt);
   html = html.replace('<!--CANONICAL-->', canonical);
   html = html.replace('<!--OG_URL-->', canonical);
+  html = html.replace(/<!--OG_IMAGE-->/g, post.hero_image || 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png');
   const ld = { '@context':'https://schema.org','@type':'Article', headline: post.title, description: post.excerpt || '', image: post.hero_image || undefined, author: { '@type':'Person', name: post.author || 'Dr. Dena & Jonathan Birch' }, publisher: { '@type':'Organization', name: 'Purety Clinic', logo: { '@type':'ImageObject', url: 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png' } }, datePublished: dateISO, dateModified: post.updated_at ? new Date(post.updated_at).toISOString() : dateISO, mainEntityOfPage: { '@type':'WebPage', '@id': canonical } };
   html = html.replace('<!--JSONLD-->', '<script type="application/ld+json">' + JSON.stringify(ld) + '</script>');
   const heroHtml = post.hero_image ? `<img class="post-hero" src="${post.hero_image}" alt="${safeTitle}">` : '';
