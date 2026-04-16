@@ -105,7 +105,7 @@
       var p = s.product;
       var img = (p.image_urls || '').split(',')[0];
       var price = p.price ? '$' + Number(p.price).toFixed(2) : '';
-      html += '<a href="/product.html?id=' + p.id + '" style="display:flex;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--border,#eee);text-decoration:none;color:var(--text,#333);transition:background .15s" onmouseover="this.style.background=\'var(--cream,#faf8f5)\'" onmouseout="this.style.background=\'transparent\'">';
+      html += '<a href='/products/' + (p.slug || ('../product.html?id=' + p.id)) + '" style="display:flex;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--border,#eee);text-decoration:none;color:var(--text,#333);transition:background .15s" onmouseover="this.style.background=\'var(--cream,#faf8f5)\'" onmouseout="this.style.background=\'transparent\'">';
       if (img) {
         html += '<div style="width:52px;height:52px;flex-shrink:0;background:var(--cream,#faf8f5);overflow:hidden;border-radius:4px"><img src="' + img + '" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy"></div>';
       } else {

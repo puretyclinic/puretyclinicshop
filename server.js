@@ -135,7 +135,8 @@ function buildProductHtml(product, canonicalUrl) {
     mainEntity: faqEntities.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
   };
   const ldScript = `\n<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n<script type="application/ld+json">${JSON.stringify(faqLd)}</script>\n`;
-  html = html.replace('</title>', `</title>${metaTags}${ldScript}`);
+  const bootScript = '\n<script>window.__PRODUCT_ID__=' + JSON.stringify(product.id) + ';window.__PRODUCT_SLUG__=' + JSON.stringify(product.slug||'') + ';window.__PRODUCT_FAQ__=' + JSON.stringify(faqEntities) + ';</script>\n';
+  html = html.replace('</title>', `</title>${metaTags}${ldScript}${bootScript}`);
   if (img) {
     html = html.replace('<img id="mainImage" src="" alt=""', `<img id="mainImage" src="${img}" alt="${name}"`);
   }
@@ -187,12 +188,14 @@ app.get('/collections/:slug', (req, res) => {
 // ─── Legacy product.html — 301 redirect to clean URL ────────
 app.get('/product.html', (req, res) => {
   const id = req.query.id;
-  if (!id) return res.redirect(301, '/collections.html');
-  try {
-    const p = db.prepare('SELECT slug FROM purety_products WHERE id = ?').get(id);
-    if (p && p.slug) return res.redirect(301, '/products/' + p.slug);
-  } catch(e) {}
-  return res.redirect(302, '/collections.html');
+  if (id) {
+    try {
+      const p = db.prepare('SELECT slug FROM purety_products WHERE id = ?').get(id);
+      if (p && p.slug) return res.redirect(301, '/products/' + p.slug);
+    } catch(e) {}
+  }
+  logPageview(req);
+  res.sendFile(path.join(__dirname, 'public', 'product.html'));
 });
 
 // ─── Legacy collections.html — 301 redirect to clean URL when ?cat= present
@@ -918,6 +921,7 @@ app.get('/sitemap.xml', (req, res) => {
 // ─── Blog: list + detail routes ──────────────────────────────
 function renderBlogList() {
   const posts = db.prepare("SELECT slug, title, excerpt, hero_image, author, published_at FROM purety_blog_posts WHERE status='published' ORDER BY published_at DESC").all();
+  const itemListLd = { '@context':'https://schema.org', '@type':'ItemList', name:'Purety Clinic Journal', itemListElement: posts.map((p,i)=>({ '@type':'ListItem', position:i+1, url:'https://puretyclinicshop.com/blog/'+p.slug, name:p.title })) };
   const esc = str => String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const itemsHtml = posts.map(p => {
     const date = new Date(p.published_at).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
@@ -930,7 +934,7 @@ function renderBlogList() {
   html = html.replace('<!--DESCRIPTION-->', 'Health and wellness articles from Dr. Dena and Jonathan Birch covering supplements, diagnostic testing, children\'s health, and whole-body wellness.');
   html = html.replace('<!--CANONICAL-->', 'https://puretyclinicshop.com/blog');
   html = html.replace('<!--OG_URL-->', 'https://puretyclinicshop.com/blog');
-  html = html.replace('<!--JSONLD-->', '<script type="application/ld+json">' + JSON.stringify({
+  html = html.replace('<!--JSONLD-->', '<script type="application/ld+json">' + JSON.stringify(itemListLd) + '</script>\n<script type="application/ld+json">' + JSON.stringify({
     '@context':'https://schema.org','@type':'Blog','name':'Purety Clinic Journal','url':'https://puretyclinicshop.com/blog',
     'blogPost': posts.map(p => ({ '@type':'BlogPosting', headline: p.title, url: 'https://puretyclinicshop.com/blog/' + p.slug, datePublished: p.published_at, author: { '@type':'Person', name: p.author || 'Dr. Dena & Jonathan Birch' } }))
   }) + '</script>');

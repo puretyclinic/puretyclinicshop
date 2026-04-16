@@ -627,9 +627,9 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
 
 // ====== Product Page Logic ======
 (function(){
-  // Get product ID from URL
+  // Get product ID from server-injected bootstrap (clean URL) or ?id query param (legacy)
   var params = new URLSearchParams(window.location.search);
-  var productId = params.get('id');
+  var productId = window.__PRODUCT_ID__ || params.get('id');
 
   if(!productId){
     showError('No product specified. <a href="/">Browse the shop</a>');
@@ -660,7 +660,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
     document.title = p.name + ' — Purety Clinic Shop';
     var canon = document.querySelector('link[rel="canonical"]');
     if(!canon){ canon = document.createElement('link'); canon.rel = 'canonical'; document.head.appendChild(canon); }
-    canon.href = 'https://puretyclinicshop.com/product.html?id=' + p.id;
+    canon.href = 'https://puretyclinicshop.com/products/' + (window.__PRODUCT_SLUG__ || p.slug || ('product.html?id=' + p.id));
     document.getElementById('productName').textContent = p.name;
     document.getElementById('stickyName').textContent = p.name + ' — $' + (parseFloat(p.price)||0).toFixed(2);
 
@@ -672,7 +672,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
     // Breadcrumb
     var bcCat = document.getElementById('bcCategory');
     bcCat.textContent = cat;
-    bcCat.href = '/collections.html?cat=' + encodeURIComponent(cat);
+    bcCat.href = (function(c){ var map={'Supplements':'supplements','Testing & Diagnostics':'testing-and-diagnostics','Children\'s Health':'childrens-health','Skincare':'skincare','Immunity':'immunity','Digestion':'digestion','Hormones':'hormones','Sleep':'sleep','Allergies':'allergies','Energy':'energy','Beauty':'beauty'}; return map[c] ? '/collections/'+map[c] : '/collections.html?cat='+encodeURIComponent(c); })(cat);
     document.getElementById('bcProduct').textContent = p.name;
 
     // Price
@@ -1469,5 +1469,23 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
 </script>
 <script src="/chat-widget.js" defer></script>
 <script src="/search.js"></script>
-</body>
+<script>
+// Visible FAQ accordion on product page
+(function(){
+  function renderFAQ(){
+    var faqs = window.__PRODUCT_FAQ__ || [];
+    if(!faqs.length) return;
+    var host = document.getElementById('productFAQ');
+    if(!host) return;
+    var html = '<h2 style="font-family:\'Playfair Display\',serif;font-size:28px;margin:48px 0 20px;color:var(--text)">Frequently Asked Questions</h2>';
+    html += '<div class="faq-accordion">';
+    faqs.forEach(function(f,i){
+      html += '<details class="faq-item" style="border-bottom:1px solid #e6e0d6;padding:18px 0"><summary style="cursor:pointer;font-weight:600;font-size:17px;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center">'+f.q+'<span style="font-size:22px;color:var(--accent)">+</span></summary><p style="margin:12px 0 0;color:#555;line-height:1.7;font-size:15px">'+f.a+'</p></details>';
+    });
+    html += '</div>';
+    host.innerHTML = html;
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', renderFAQ); else renderFAQ();
+})();
+</script></body>
 </html>

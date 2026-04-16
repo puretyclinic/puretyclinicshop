@@ -544,7 +544,7 @@ function subscribeNL(e) {
   var sortOrder = ["Testing & Diagnostics", "Children's Health", "Gut Health", "Supplements", "Vitamins", "Skin & Beauty", "Healthy Snacks", "Protein", "Heart Health", "Stress & Adaptogens", "Immune Support", "Detox"];
 
   var params = new URLSearchParams(window.location.search);
-  var filterCat = params.get('cat');
+  var filterCat = (window.__COLLECTION_CATEGORY__ || params.get("cat"));
 
   if (filterCat) {
     var viewAllTab = document.querySelector('[href="/collections.html?cat=all"]');
@@ -566,7 +566,7 @@ function subscribeNL(e) {
           var price = p.price ? '$' + Number(p.price).toFixed(2) : '';
           var cmp = parseFloat(p.compare_price) || 0;
           grid += '<div class="product-cell" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
-          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:inherit;display:block">';
+          grid += '<a href='/products/' + (p.slug || ('../product.html?id=' + p.id)) + '" style="text-decoration:none;color:inherit;display:block">';
           if (cmp > p.price) { var poff = Math.round((1 - p.price/cmp)*100); grid += '<span style="position:absolute;top:8px;left:8px;background:#c45040;color:#fff;font-size:11px;font-family:Karla,sans-serif;padding:3px 7px;border-radius:3px;font-weight:700;z-index:2">' + poff + '% OFF</span>'; }
           if (img) {
             grid += '<div style="aspect-ratio:1;overflow:hidden;background:var(--cream)"><img src="' + img + '" alt="' + esc(p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy"></div>';
@@ -729,7 +729,7 @@ function subscribeNL(e) {
           var price = p.price ? '$' + Number(p.price).toFixed(2) : '';
           var cmp = parseFloat(p.compare_price) || 0;
           grid += '<div class="product-cell" style="text-decoration:none;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;position:relative" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(0,0,0,.1)\'" onmouseout="this.style.boxShadow=\'none\'">';
-          grid += '<a href="/product.html?id=' + p.id + '" style="text-decoration:none;color:inherit;display:block">';
+          grid += '<a href='/products/' + (p.slug || ('../product.html?id=' + p.id)) + '" style="text-decoration:none;color:inherit;display:block">';
           if (cmp > p.price) { var poff = Math.round((1 - p.price/cmp)*100); grid += '<span style="position:absolute;top:8px;left:8px;background:#c45040;color:#fff;font-size:11px;font-family:Karla,sans-serif;padding:3px 7px;border-radius:3px;font-weight:700;z-index:2">' + poff + '% OFF</span>'; }
           if (img) {
             grid += '<div style="aspect-ratio:1;overflow:hidden;background:var(--cream)"><img src="' + img + '" alt="' + esc(p.name) + '" style="width:100%;height:100%;object-fit:cover" loading="lazy"></div>';

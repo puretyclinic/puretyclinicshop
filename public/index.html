@@ -317,7 +317,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   <div class="section-header">
     <h3>Diagnostic Test Kits</h3>
     <p>Professional at-home lab testing — comprehensive, accurate, actionable results</p>
-    <a href="/collections.html?cat=Testing+%26+Diagnostics" class="view-all">View All &rarr;</a>
+    <a href="/collections/testing-and-diagnostics" class="view-all">View All &rarr;</a>
   </div>
   <div class="scroll-wrap">
     <button class="scroll-arrow left" onclick="scrollRow('testsRow',-1)">&lsaquo;</button>
@@ -331,7 +331,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
   <div class="section-header">
     <h3>Our Most-Recommended Kids' Essentials</h3>
     <p>Safe, gentle formulations designed specifically for children</p>
-    <a href="/collections.html?cat=Children%27s+Health" class="view-all">View All &rarr;</a>
+    <a href="/collections/childrens-health" class="view-all">View All &rarr;</a>
   </div>
   <div class="scroll-wrap">
     <button class="scroll-arrow left" onclick="scrollRow('kidsRow',-1)">&lsaquo;</button>
@@ -478,10 +478,10 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     <div>
       <h4>Shop</h4>
       <a href="/collections.html">All Products</a>
-      <a href="/collections.html?cat=Children%27s+Health">Children's Health</a>
+      <a href="/collections/childrens-health">Children's Health</a>
       <a href="/collections.html?cat=Vitamins">Vitamins &amp; Supplements</a>
       <a href="/collections.html?cat=Skin+%26+Beauty">Skin Care</a>
-      <a href="/collections.html?cat=Testing+%26+Diagnostics">Test Kits</a>
+      <a href="/collections/testing-and-diagnostics">Test Kits</a>
     </div>
     <div>
       <h4>Information</h4>
@@ -559,7 +559,7 @@ function renderRow(containerId, products) {
   c.innerHTML = products.map(p => {
     const img = p.image_urls ? p.image_urls.split(',')[0].trim() : '';
     return '<div class="product-card">' +
-      '<a class="card-link" href="/product.html?id='+p.id+'">' +
+      '<a class="card-link" href='/products/' + (p.slug || ('../product.html?id=' + p.id))+'">' +
         '<div class="img-wrap">' +
           (img ? '<img src="'+img+'" alt="'+esc(p.name)+'" loading="lazy">' : '<div style="color:#ccc;font-size:13px">No image</div>') +
         '</div>' +
