@@ -76,7 +76,7 @@ const posts = [
 <h2>A note on fevers</h2>
 <p>Fever is not the enemy. It is the immune system working. We intervene with fever reducers for comfort, not for numbers — and we always have a thermometer within reach.</p>
 
-<p>All of the above are stocked in our <a href="/collections/children-s-health">Children's Health collection</a>. Build your cabinet once, and future-you will thank you at 2 a.m.</p>`
+<p>All of the above are stocked in our <a href="/collections/childrens-health">Children's Health collection</a>. Build your cabinet once, and future-you will thank you at 2 a.m.</p>`
   },
   {
     slug: 'food-sensitivities-vs-food-allergies-whats-the-difference',
