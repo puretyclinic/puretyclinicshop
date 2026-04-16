@@ -146,7 +146,7 @@ function buildProductHtml(product, canonicalUrl) {
   };
   const ldScript = `\n<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n<script type="application/ld+json">${JSON.stringify(faqLd)}</script>\n`;
   const catMap = slugs.getCategorySlugMap().toSlug || {};
-  const bootScript = '\n<script>window.__PRODUCT_ID__=' + JSON.stringify(product.id) + ';window.__PRODUCT_SLUG__=' + JSON.stringify(product.slug||'') + ';window.__PRODUCT_FAQ__=' + JSON.stringify(faqEntities) + ';window.__CATEGORY_SLUG_MAP__=' + JSON.stringify(catMap) + ';</script>\n';
+  const bootScript = '\n<script>window.__PRODUCT_ID__=' + JSON.stringify(product.id) + ';window.__PRODUCT_SLUG__=' + JSON.stringify(product.slug||'') + ';window.__PRODUCT_CATEGORY__=' + JSON.stringify(product.category||'') + ';window.__PRODUCT_FAQ__=' + JSON.stringify(faqEntities) + ';window.__CATEGORY_SLUG_MAP__=' + JSON.stringify(catMap) + ';</script>\n';
   html = html.replace('</title>', `</title>${metaTags}${ldScript}${bootScript}`);
   if (img) {
     html = html.replace('<img id="mainImage" src="" alt=""', `<img id="mainImage" src="${img}" alt="${name}"`);
@@ -330,6 +330,7 @@ app.put('/api/products/:id', (req, res) => {
     db.prepare(
       'UPDATE purety_products SET name=?, description=?, price=?, category=?, image_urls=?, stock_status=?, proprietary=?, source_url=?, updated_at=datetime("now") WHERE id=?'
     ).run(name, description || null, price || null, category || null, image_urls || null, stock_status || 'in_stock', proprietary ? 1 : 0, source_url || null, req.params.id);
+    try { slugs.populateProductSlugs(); } catch(e) {}
     const product = db.prepare('SELECT * FROM purety_products WHERE id = ?').get(req.params.id);
     if (!product) return res.status(404).json({ error: 'Product not found' });
     res.json(product);
@@ -943,8 +944,8 @@ function renderBlogList() {
   }).join('\n');
   const tplPath = path.join(__dirname, 'public', 'blog-template.html');
   let html = fs.readFileSync(tplPath, 'utf8');
-  html = html.replace('<!--TITLE-->', 'Health & Wellness Journal — Purety Clinic');
-  html = html.replace('<!--DESCRIPTION-->', 'Health and wellness articles from Dr. Dena and Jonathan Birch covering supplements, diagnostic testing, children\'s health, and whole-body wellness.');
+  html = html.replace(/<!--TITLE-->/g, 'Health & Wellness Journal — Purety Clinic');
+  html = html.replace(/<!--DESCRIPTION-->/g, 'Health and wellness articles from Dr. Dena and Jonathan Birch covering supplements, diagnostic testing, children\'s health, and whole-body wellness.');
   html = html.replace('<!--CANONICAL-->', 'https://puretyclinicshop.com/blog');
   html = html.replace('<!--OG_URL-->', 'https://puretyclinicshop.com/blog');
   html = html.replace(/<!--OG_IMAGE-->/g, posts[0] && posts[0].hero_image ? posts[0].hero_image : 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png');
@@ -964,8 +965,8 @@ function renderBlogPost(post) {
   const safeTitle = (post.title||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const safeExcerpt = (post.excerpt||'').replace(/"/g,'&quot;').replace(/</g,'&lt;').substring(0,160);
   const canonical = `https://puretyclinicshop.com/blog/${post.slug}`;
-  html = html.replace('<!--TITLE-->', `${safeTitle} — Purety Clinic`);
-  html = html.replace('<!--DESCRIPTION-->', safeExcerpt);
+  html = html.replace(/<!--TITLE-->/g, `${safeTitle} — Purety Clinic`);
+  html = html.replace(/<!--DESCRIPTION-->/g, safeExcerpt);
   html = html.replace('<!--CANONICAL-->', canonical);
   html = html.replace('<!--OG_URL-->', canonical);
   html = html.replace(/<!--OG_IMAGE-->/g, post.hero_image || 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png');
@@ -984,7 +985,23 @@ function renderBlogPost(post) {
 app.get('/api/blog-posts', (req, res) => {
   try {
     const limit = Math.max(1, Math.min(20, parseInt(req.query.limit) || 10));
-    const posts = db.prepare("SELECT slug, title, excerpt, hero_image, author, published_at FROM purety_blog_posts WHERE status='published' ORDER BY published_at DESC LIMIT ?").all(limit);
+    const category = (req.query.category || '').toString().toLowerCase().trim();
+    let posts = [];
+    if (category) {
+      // Category-aware related posts: match tokens against title/excerpt/body
+      const tokens = category.split(/[\s&,\-]+/).filter(t => t.length > 2);
+      if (tokens.length) {
+        const like = tokens.map(() => "(LOWER(title) LIKE ? OR LOWER(excerpt) LIKE ? OR LOWER(body) LIKE ?)").join(' OR ');
+        const params = [];
+        tokens.forEach(t => { const p = '%'+t+'%'; params.push(p,p,p); });
+        posts = db.prepare(`SELECT slug, title, excerpt, hero_image, author, published_at FROM purety_blog_posts WHERE status='published' AND (${like}) ORDER BY published_at DESC LIMIT ?`).all(...params, limit);
+      }
+    }
+    if (posts.length < limit) {
+      const have = new Set(posts.map(p => p.slug));
+      const fill = db.prepare("SELECT slug, title, excerpt, hero_image, author, published_at FROM purety_blog_posts WHERE status='published' ORDER BY published_at DESC LIMIT ?").all(limit);
+      for (const p of fill) { if (!have.has(p.slug) && posts.length < limit) posts.push(p); }
+    }
     res.json({ posts });
   } catch(e) { res.status(500).json({ error: e.message }); }
 });

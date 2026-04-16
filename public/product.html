@@ -1112,12 +1112,12 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: p.name,
-      url: 'https://puretyclinicshop.com/products/' + (p.slug || ('product.html?id=' + p.id)),
+      url: 'https://puretyclinicshop.com' + (p.slug ? '/products/'+p.slug : '/product.html?id='+p.id),
       description: (p.description || '').replace(/<[^>]*>/g, '').substring(0, 500),
       brand: { '@type': 'Brand', name: 'Purety Clinic' },
       offers: {
         '@type': 'Offer',
-        url: 'https://puretyclinicshop.com/products/' + (p.slug || ('product.html?id=' + p.id)),
+        url: 'https://puretyclinicshop.com' + (p.slug ? '/products/'+p.slug : '/product.html?id='+p.id),
         price: price.toFixed(2),
         priceCurrency: 'USD',
         availability: status === 'in_stock' ? 'https://schema.org/InStock' : (status === 'low_stock' || status === 'limited') ? 'https://schema.org/LimitedAvailability' : 'https://schema.org/OutOfStock',
@@ -1492,7 +1492,9 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
 (function(){
   function load(){
     var host=document.getElementById('productRelatedArticles'); if(!host) return;
-    fetch('/api/blog-posts?limit=3').then(function(r){return r.ok?r.json():null;}).then(function(d){
+    var cat = (window.__PRODUCT_CATEGORY__ || '').toString();
+    var qs = '/api/blog-posts?limit=3' + (cat ? '&category=' + encodeURIComponent(cat) : '');
+    fetch(qs).then(function(r){return r.ok?r.json():null;}).then(function(d){
       if(!d || !d.posts || !d.posts.length) return;
       var h = '<h2 style="font-family:\'Playfair Display\',serif;font-size:28px;margin:0 0 20px;color:var(--text)">From Our Journal</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px">';
       d.posts.forEach(function(a){
