@@ -145,7 +145,8 @@ function buildProductHtml(product, canonicalUrl) {
     mainEntity: faqEntities.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
   };
   const ldScript = `\n<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n<script type="application/ld+json">${JSON.stringify(faqLd)}</script>\n`;
-  const bootScript = '\n<script>window.__PRODUCT_ID__=' + JSON.stringify(product.id) + ';window.__PRODUCT_SLUG__=' + JSON.stringify(product.slug||'') + ';window.__PRODUCT_FAQ__=' + JSON.stringify(faqEntities) + ';</script>\n';
+  const catMap = slugs.getCategorySlugMap().toSlug || {};
+  const bootScript = '\n<script>window.__PRODUCT_ID__=' + JSON.stringify(product.id) + ';window.__PRODUCT_SLUG__=' + JSON.stringify(product.slug||'') + ';window.__PRODUCT_FAQ__=' + JSON.stringify(faqEntities) + ';window.__CATEGORY_SLUG_MAP__=' + JSON.stringify(catMap) + ';</script>\n';
   html = html.replace('</title>', `</title>${metaTags}${ldScript}${bootScript}`);
   if (img) {
     html = html.replace('<img id="mainImage" src="" alt=""', `<img id="mainImage" src="${img}" alt="${name}"`);

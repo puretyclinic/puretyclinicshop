@@ -457,7 +457,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
       <a href="/collections.html">All Products</a>
       <a href="/collections/childrens-health">Children's Health</a>
       <a href="/collections/supplements">Vitamins &amp; Supplements</a>
-      <a href="/collections/skincare">Skin Care</a>
+      <a href="/collections/skin-and-beauty">Skin Care</a>
       <a href="/collections/testing-and-diagnostics">Test Kits</a>
     </div>
     <div>
@@ -672,7 +672,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
     // Breadcrumb
     var bcCat = document.getElementById('bcCategory');
     bcCat.textContent = cat;
-    bcCat.href = (function(c){ var map={'Supplements':'supplements','Testing & Diagnostics':'testing-and-diagnostics','Children\'s Health':'childrens-health','Skincare':'skincare','Immunity':'immunity','Digestion':'digestion','Hormones':'hormones','Sleep':'sleep','Allergies':'allergies','Energy':'energy','Beauty':'beauty'}; return map[c] ? '/collections/'+map[c] : '/collections.html?cat='+encodeURIComponent(c); })(cat);
+    bcCat.href = (function(c){ var map=(window.__CATEGORY_SLUG_MAP__||{}); return map[c] ? '/collections/'+map[c] : '/collections.html?cat='+encodeURIComponent(c); })(cat);
     document.getElementById('bcProduct').textContent = p.name;
 
     // Price
@@ -1487,5 +1487,25 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', renderFAQ); else renderFAQ();
 })();
-</script><section id="productRelatedArticles" style="max-width:1100px;margin:60px auto 0;padding:0 24px"></section><section id="productFAQ" style="max-width:1100px;margin:0 auto 60px;padding:0 24px"></section></body>
+</script><section id="productRelatedArticles" style="max-width:1100px;margin:60px auto 0;padding:0 24px"></section><section id="productFAQ" style="max-width:1100px;margin:0 auto 60px;padding:0 24px"></section>
+<script>
+(function(){
+  function load(){
+    var host=document.getElementById('productRelatedArticles'); if(!host) return;
+    fetch('/api/blog-posts?limit=3').then(function(r){return r.ok?r.json():null;}).then(function(d){
+      if(!d || !d.posts || !d.posts.length) return;
+      var h = '<h2 style="font-family:\'Playfair Display\',serif;font-size:28px;margin:0 0 20px;color:var(--text)">From Our Journal</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px">';
+      d.posts.forEach(function(a){
+        h += '<a href="/blog/'+a.slug+'" style="text-decoration:none;color:inherit;display:block;background:#fff;border:1px solid #e6e0d6;overflow:hidden">'
+          + (a.hero_image?'<img src="'+a.hero_image+'" alt="" style="width:100%;height:160px;object-fit:cover" loading="lazy">':'')
+          + '<div style="padding:18px"><h3 style="font-family:\'Playfair Display\',serif;font-size:17px;margin:0 0 8px;color:var(--text);line-height:1.3">'+a.title+'</h3><p style="margin:0;color:#666;font-size:13px">'+(a.excerpt||'').substring(0,100)+'&hellip;</p></div></a>';
+      });
+      h += '</div>';
+      host.innerHTML = h;
+    }).catch(function(){});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', load); else load();
+})();
+</script>
+</body>
 </html>
