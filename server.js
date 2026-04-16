@@ -30,6 +30,16 @@ app.use(compression());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// ─── Prerender.io (SEO for crawlers) ─────────────────────────
+if (process.env.PRERENDER_TOKEN) {
+  const prerender = require('prerender-node').set('prerenderToken', process.env.PRERENDER_TOKEN);
+  prerender.crawlerUserAgents.push('googlebot', 'bingbot', 'yandex', 'twitterbot', 'facebookexternalhit', 'linkedinbot', 'embedly', 'quora link preview', 'showyoubot', 'outbrain', 'pinterest', 'slackbot', 'vkshare', 'w3c_validator', 'whatsapp');
+  app.use(prerender);
+  console.log('[prerender] enabled');
+} else {
+  console.log('[prerender] disabled (PRERENDER_TOKEN not set)');
+}
+
 // ─── MC2 Control: Pause/Resume ──────────────────────────────
 let _serverPaused = false;
 
