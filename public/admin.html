@@ -67,6 +67,24 @@ td{padding:8px;border-bottom:1px solid #f0ece6}
     <h2>Page Views (Last 7 Days)</h2>
     <div id="analyticsTable"></div>
   </div>
+
+  <div class="section">
+    <h2>Blog Posts <button class="refresh" onclick="loadBlog()">Refresh</button> <button class="refresh" onclick="newBlog()">New Post</button></h2>
+    <div id="blogTable"></div>
+    <div id="blogEditor" style="display:none;margin-top:16px;border-top:1px solid #e5e0d8;padding-top:16px">
+      <input id="bp_slug" placeholder="slug (url-safe)" style="width:100%;padding:8px;margin:4px 0;border:1px solid #ddd;border-radius:4px">
+      <input id="bp_title" placeholder="Title" style="width:100%;padding:8px;margin:4px 0;border:1px solid #ddd;border-radius:4px">
+      <input id="bp_excerpt" placeholder="Excerpt (short summary)" style="width:100%;padding:8px;margin:4px 0;border:1px solid #ddd;border-radius:4px">
+      <input id="bp_hero" placeholder="Hero image URL" style="width:100%;padding:8px;margin:4px 0;border:1px solid #ddd;border-radius:4px">
+      <input id="bp_author" placeholder="Author" style="width:100%;padding:8px;margin:4px 0;border:1px solid #ddd;border-radius:4px">
+      <select id="bp_status" style="width:100%;padding:8px;margin:4px 0;border:1px solid #ddd;border-radius:4px">
+        <option value="published">published</option><option value="draft">draft</option>
+      </select>
+      <textarea id="bp_body" placeholder="Body HTML" style="width:100%;padding:8px;margin:4px 0;border:1px solid #ddd;border-radius:4px;height:200px;font-family:monospace;font-size:12px"></textarea>
+      <button class="refresh" onclick="saveBlog()">Save</button>
+      <button class="refresh" onclick="document.getElementById('blogEditor').style.display='none'">Cancel</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -144,6 +162,74 @@ function loadAll(){
     }
     document.getElementById('analyticsTable').innerHTML=h;
   }).catch(function(){ document.getElementById('analyticsTable').innerHTML='<div class="empty">Analytics unavailable</div>'; });
+
+  loadBlog();
+}
+
+function loadBlog(){
+  var pw=localStorage.getItem('admin_pw'); if(!pw) return;
+  fetch('/api/admin/blog-posts?pw='+pw).then(function(r){return r.json();}).then(function(d){
+    var items=(d && d.posts)||[];
+    if(!items.length){ document.getElementById('blogTable').innerHTML='<div class="empty">No blog posts yet</div>'; return; }
+    var h='<table><tr><th>Slug</th><th>Title</th><th>Status</th><th>Published</th><th>Actions</th></tr>';
+    items.forEach(function(p){
+      h+='<tr><td>'+esc(p.slug)+'</td><td>'+esc(p.title)+'</td><td>'+esc(p.status)+'</td><td>'+esc((p.published_at||'').substring(0,10))+'</td>'+
+         '<td><button class="refresh" onclick="editBlog(\''+esc(p.slug)+'\')">Edit</button> '+
+         '<button class="refresh" onclick="deleteBlog(\''+esc(p.slug)+'\')">Delete</button></td></tr>';
+    });
+    document.getElementById('blogTable').innerHTML=h+'</table>';
+  }).catch(function(){ document.getElementById('blogTable').innerHTML='<div class="empty">Blog unavailable</div>'; });
+}
+
+function newBlog(){
+  ['bp_slug','bp_title','bp_excerpt','bp_hero','bp_author','bp_body'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('bp_status').value='published';
+  document.getElementById('bp_slug').removeAttribute('data-edit');
+  document.getElementById('bp_slug').disabled=false;
+  document.getElementById('blogEditor').style.display='block';
+}
+
+function editBlog(slug){
+  var pw=localStorage.getItem('admin_pw');
+  fetch('/api/admin/blog-posts?pw='+pw).then(function(r){return r.json();}).then(function(d){
+    var post=((d && d.posts)||[]).find(function(x){return x.slug===slug;}); if(!post) return;
+    document.getElementById('bp_slug').value=post.slug;
+    document.getElementById('bp_slug').setAttribute('data-edit','1');
+    document.getElementById('bp_slug').disabled=true;
+    document.getElementById('bp_title').value=post.title||'';
+    document.getElementById('bp_excerpt').value=post.excerpt||'';
+    document.getElementById('bp_hero').value=post.hero_image||'';
+    document.getElementById('bp_author').value=post.author||'';
+    document.getElementById('bp_status').value=post.status||'published';
+    document.getElementById('bp_body').value=post.body||'';
+    document.getElementById('blogEditor').style.display='block';
+  });
+}
+
+function saveBlog(){
+  var pw=localStorage.getItem('admin_pw');
+  var slug=document.getElementById('bp_slug').value.trim();
+  var payload={
+    slug: slug,
+    title: document.getElementById('bp_title').value.trim(),
+    excerpt: document.getElementById('bp_excerpt').value,
+    hero_image: document.getElementById('bp_hero').value,
+    author: document.getElementById('bp_author').value,
+    status: document.getElementById('bp_status').value,
+    body: document.getElementById('bp_body').value
+  };
+  var isEdit=document.getElementById('bp_slug').getAttribute('data-edit')==='1';
+  var url='/api/admin/blog-posts'+(isEdit?('/'+encodeURIComponent(slug)):'')+'?pw='+pw;
+  fetch(url,{method:isEdit?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();}).then(function(){ document.getElementById('blogEditor').style.display='none'; loadBlog(); })
+    .catch(function(){ alert('Save failed'); });
+}
+
+function deleteBlog(slug){
+  if(!confirm('Delete post "'+slug+'"?')) return;
+  var pw=localStorage.getItem('admin_pw');
+  fetch('/api/admin/blog-posts/'+encodeURIComponent(slug)+'?pw='+pw,{method:'DELETE'})
+    .then(function(){ loadBlog(); });
 }
 </script>
 </body>

@@ -339,7 +339,7 @@ fetch('/api/products').then(r=>r.json()).then(products => {
   if (!show.length) return;
   document.getElementById('gutProducts').innerHTML = show.map(p => {
     const img = (p.image_urls || '').split(',')[0];
-    return `<a href="${p.slug ? '/products/'+p.slug : (p.slug ? '/products/'+p.slug : '/product.html?id='+p.id)}" style="text-decoration:none;color:inherit;background:var(--white);border:1px solid var(--border);border-radius:0;overflow:hidden;transition:transform .2s" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+    return `<a href="${p.slug ? '/products/'+p.slug : '/product.html?id='+p.id}" style="text-decoration:none;color:inherit;background:var(--white);border:1px solid var(--border);border-radius:0;overflow:hidden;transition:transform .2s" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
       ${img ? `<img src="${img}" alt="${p.name}" style="width:100%;aspect-ratio:1;object-fit:cover" loading="lazy">` : ''}
       <div style="padding:14px">
         <div style="font-size:13px;line-height:1.3;margin-bottom:6px">${p.name}</div>

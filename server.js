@@ -1006,6 +1006,51 @@ app.get('/api/blog-posts', (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
+// ─── Blog Admin CRUD ────────────────────────────────────────
+app.get('/api/admin/blog-posts', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const posts = db.prepare("SELECT * FROM purety_blog_posts ORDER BY published_at DESC").all();
+    res.json({ posts });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/admin/blog-posts', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  const { slug, title, excerpt, body, hero_image, author, status, published_at } = req.body || {};
+  if (!slug || !title || !body) return res.status(400).json({ error: 'slug, title, body required' });
+  try {
+    db.prepare(`INSERT INTO purety_blog_posts (slug, title, excerpt, body, hero_image, author, status, published_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      slug, title, excerpt || '', body, hero_image || '', author || 'Purety Clinic',
+      status || 'published', published_at || new Date().toISOString()
+    );
+    const post = db.prepare("SELECT * FROM purety_blog_posts WHERE slug = ?").get(slug);
+    res.json(post);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+app.put('/api/admin/blog-posts/:slug', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  const { title, excerpt, body, hero_image, author, status, published_at } = req.body || {};
+  try {
+    const r = db.prepare(`UPDATE purety_blog_posts SET title=?, excerpt=?, body=?, hero_image=?, author=?, status=?, published_at=? WHERE slug=?`)
+      .run(title, excerpt || '', body, hero_image || '', author || 'Purety Clinic', status || 'published', published_at || new Date().toISOString(), req.params.slug);
+    if (!r.changes) return res.status(404).json({ error: 'Not found' });
+    const post = db.prepare("SELECT * FROM purety_blog_posts WHERE slug = ?").get(req.params.slug);
+    res.json(post);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+app.delete('/api/admin/blog-posts/:slug', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const r = db.prepare("DELETE FROM purety_blog_posts WHERE slug = ?").run(req.params.slug);
+    if (!r.changes) return res.status(404).json({ error: 'Not found' });
+    res.json({ ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 app.get('/blog', (req, res) => {
   logPageview(req);
   try { res.send(renderBlogList()); } catch(e) { console.error('[blog list]', e.message); res.status(500).send('Blog unavailable'); }
