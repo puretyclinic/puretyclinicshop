@@ -778,7 +778,7 @@ function subscribeNL(e) {
         var items = categories[cat];
         var meta = categoryMeta[cat] || { desc: items.length + ' products curated by Dr. Birch.' };
         var isFeatured = meta.featured ? ' featured' : '';
-        var slug = encodeURIComponent(cat);
+        var slug = (cat||'').toString().toLowerCase().replace(/&/g,' and ').replace(/['"]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 
         var previewHtml = '';
         var previewItems = items.slice(0, 5);
