@@ -1110,32 +1110,7 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
       placeholder.style.display = 'block';
     }
 
-    // JSON-LD structured data
-    var ld = {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: p.name,
-      url: 'https://puretyclinicshop.com' + (p.slug ? '/products/'+p.slug : '/product.html?id='+p.id),
-      description: (p.description || '').replace(/<[^>]*>/g, '').substring(0, 500),
-      brand: { '@type': 'Brand', name: 'Purety Clinic' },
-      offers: {
-        '@type': 'Offer',
-        url: 'https://puretyclinicshop.com' + (p.slug ? '/products/'+p.slug : '/product.html?id='+p.id),
-        price: price.toFixed(2),
-        priceCurrency: 'USD',
-        availability: status === 'in_stock' ? 'https://schema.org/InStock' : (status === 'low_stock' || status === 'limited') ? 'https://schema.org/LimitedAvailability' : 'https://schema.org/OutOfStock',
-        seller: { '@type': 'Organization', name: 'Purety Clinic Shop' }
-      }
-    };
-    if(images.length > 0) ld.image = images[0];
-    var ldScript = document.createElement('script');
-    ldScript.type = 'application/ld+json';
-    ldScript.textContent = JSON.stringify(ld);
-    document.head.appendChild(ldScript);
-
-    // BreadcrumbList JSON-LD
-    var bc = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: 'https://puretyclinicshop.com/' }, { '@type': 'ListItem', position: 2, name: p.category || 'Products', item: 'https://puretyclinicshop.com/collections.html' + (p.category ? '?cat=' + encodeURIComponent(p.category) : '') }, { '@type': 'ListItem', position: 3, name: p.name }] };
-    var bcScript = document.createElement('script'); bcScript.type = 'application/ld+json'; bcScript.textContent = JSON.stringify(bc); document.head.appendChild(bcScript);
+    // Product / Breadcrumb JSON-LD is emitted server-side (buildProductHtml).
 
     // ── Quantity controls ──
     var qtyInput = document.getElementById('qtyInput');

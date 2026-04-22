@@ -265,7 +265,15 @@ app.get('/collections/:slug', (req, res) => {
     };
     const ld = `\n<script type="application/ld+json">${JSON.stringify(itemListLd)}</script>\n<script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>\n`;
     const bootCol = `\n<script>window.__COLLECTION_CATEGORY__=${JSON.stringify(cat)};window.__COLLECTION_SLUG__=${JSON.stringify(req.params.slug)};</script>\n`;
-    html = html.replace('</title>', `</title>${metaTags}${ld}${bootCol}`);
+    const fontPreload = `\n<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Domine:wght@400;700&family=Inter:wght@400;500;600&family=Karla:wght@400;500&display=swap">\n`;
+    html = html.replace('</title>', `</title>${fontPreload}${metaTags}${ld}${bootCol}`);
+    // Visible breadcrumb (matches BreadcrumbList JSON-LD)
+    const crumbHtml = `\n<nav aria-label="Breadcrumb" class="breadcrumb-nav" style="max-width:1200px;margin:16px auto 0;padding:0 20px;font-family:'Karla',sans-serif;font-size:13px;letter-spacing:.5px;color:#6b6b6b">\n  <ol style="list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0">\n    <li><a href="/" style="color:#6b6b6b;text-decoration:none">Home</a></li>\n    <li aria-hidden="true">&rsaquo;</li>\n    <li aria-current="page" style="color:#222">${safeCat}</li>\n  </ol>\n</nav>\n`;
+    if (html.indexOf('<main') !== -1) {
+      html = html.replace('<main', crumbHtml + '<main');
+    } else {
+      html = html.replace('</header>', '</header>' + crumbHtml);
+    }
     res.send(html);
   } catch (e) {
     res.sendFile(path.join(__dirname, 'public', 'collections.html'));
