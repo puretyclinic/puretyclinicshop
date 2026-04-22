@@ -250,7 +250,9 @@ app.get('/collections/:slug', (req, res) => {
         numberOfItems: count,
         itemListElement: products.slice(0, 50).map((p,i) => ({
           '@type':'ListItem', position: i+1,
-          url: 'https://puretyclinicshop.com/products/' + (p.slug || ''),
+          url: p.slug
+            ? ('https://puretyclinicshop.com/products/' + p.slug)
+            : ('https://puretyclinicshop.com/product.html?id=' + p.id),
           name: p.name,
           image: (p.image_urls || '').split(',')[0] || undefined
         }))

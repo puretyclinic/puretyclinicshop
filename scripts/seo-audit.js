@@ -40,13 +40,26 @@ async function audit(p, opts = {}) {
       if (!re.test(r.body)) findings.push(`missing JSON-LD @type=${type}`);
     }
   }
+  if (opts.requireHero) {
+    const heroMatch = r.body.match(/<img[^>]*class="[^"]*hero-image[^"]*"[^>]*>|<img[^>]*id="mainImage"[^>]*>/i);
+    if (!heroMatch) findings.push('missing hero/main image');
+    else {
+      const tag = heroMatch[0];
+      if (!/\swidth=/i.test(tag)) findings.push('hero img missing width');
+      if (!/\sheight=/i.test(tag)) findings.push('hero img missing height');
+      if (!/fetchpriority="high"/i.test(tag)) findings.push('hero img missing fetchpriority=high');
+    }
+  }
+  if (opts.requireBreadcrumbNav) {
+    if (!/aria-label="Breadcrumb"/i.test(r.body)) findings.push('missing visible breadcrumb nav');
+  }
   return { path: p, status: r.status, findings };
 }
 
 (async () => {
   console.log(`SEO audit against ${BASE}\n`);
   const checks = [];
-  checks.push(await audit('/', { requireJsonLd: ['Organization'] }));
+  checks.push(await audit('/', { requireJsonLd: ['Organization'], requireHero: true }));
   checks.push(await audit('/start-here.html'));
   checks.push(await audit('/practitioners.html'));
   checks.push(await audit('/bundles.html'));
@@ -59,15 +72,15 @@ async function audit(p, opts = {}) {
   checks.push(await audit('/fmt/'));
   checks.push(await audit('/404.html', { expect: 200 }));
   checks.push(await audit('/blog', { requireJsonLd: ['CollectionPage','BreadcrumbList'] }));
-  checks.push(await audit('/collections/skin-and-beauty', { requireJsonLd: ['CollectionPage','ItemList','BreadcrumbList'] }));
-  checks.push(await audit('/collections/testing-and-diagnostics', { requireJsonLd: ['CollectionPage','BreadcrumbList'] }));
+  checks.push(await audit('/collections/skin-and-beauty', { requireJsonLd: ['CollectionPage','ItemList','BreadcrumbList'], requireBreadcrumbNav: true }));
+  checks.push(await audit('/collections/testing-and-diagnostics', { requireJsonLd: ['CollectionPage','BreadcrumbList'], requireBreadcrumbNav: true }));
 
   // Audit a few real products via DB
   try {
     const db = require('../db');
     const prods = db.prepare("SELECT slug FROM purety_products WHERE slug IS NOT NULL AND slug != '' LIMIT 5").all();
     for (const p of prods) {
-      checks.push(await audit('/products/' + p.slug, { requireJsonLd: ['Product','BreadcrumbList','FAQPage'] }));
+      checks.push(await audit('/products/' + p.slug, { requireJsonLd: ['Product','BreadcrumbList','FAQPage'], requireHero: true }));
     }
     const blogs = db.prepare("SELECT slug FROM purety_blog_posts WHERE status='published' LIMIT 2").all();
     for (const b of blogs) {
