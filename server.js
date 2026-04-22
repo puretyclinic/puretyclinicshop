@@ -160,7 +160,7 @@ function buildProductHtml(product, canonicalUrl) {
   };
   if (img) jsonLd.image = img;
   try {
-    const rev = db.prepare('SELECT COUNT(*) as cnt, AVG(rating) as avg FROM purety_reviews WHERE product_id = ? AND rating > 0').get(product.id);
+    const rev = db.prepare("SELECT COUNT(*) as cnt, AVG(rating) as avg FROM purety_reviews WHERE product_id = ? AND rating > 0 AND status = 'approved'").get(product.id);
     if (rev && rev.cnt > 0) {
       jsonLd.aggregateRating = { '@type': 'AggregateRating', ratingValue: parseFloat(rev.avg).toFixed(1), reviewCount: rev.cnt, bestRating: '5', worstRating: '1' };
     }
@@ -192,9 +192,86 @@ function buildProductHtml(product, canonicalUrl) {
   };
   const ldScript = `\n<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n<script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>\n<script type="application/ld+json">${JSON.stringify(faqLd)}</script>\n`;
   const bootScript = '\n<script>window.__PRODUCT_ID__=' + JSON.stringify(product.id) + ';window.__PRODUCT_SLUG__=' + JSON.stringify(product.slug||'') + ';window.__PRODUCT_CATEGORY__=' + JSON.stringify(product.category||'') + ';window.__PRODUCT_FAQ__=' + JSON.stringify(faqEntities) + ';window.__CATEGORY_SLUG_MAP__=' + JSON.stringify(catMap) + ';</script>\n';
-  html = html.replace('</title>', `</title>${metaTags}${ldScript}${bootScript}`);
+  // GSC verification meta (env-driven)
+  const gsc = process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${escAttr(process.env.GOOGLE_SITE_VERIFICATION)}">\n` : '';
+  html = html.replace('</title>', `</title>${gsc}${metaTags}${ldScript}${bootScript}`);
   if (img) {
-    html = html.replace('<img id="mainImage" src="" alt=""', `<img id="mainImage" src="${img}" alt="${name}"`);
+    html = html.replace('<img id="mainImage" src="" alt=""', `<img id="mainImage" src="${escAttr(img)}" alt="${escAttr(name)}"`);
+  }
+
+  // ─── SSR: review summary + top reviews (for SEO + above-the-fold visible content) ──
+  let ssrReviews = '';
+  try {
+    const approved = db.prepare("SELECT id, name, rating, title, comment, created_at FROM purety_reviews WHERE product_id = ? AND status = 'approved' ORDER BY created_at DESC LIMIT 10").all(product.id);
+    if (approved.length > 0) {
+      const avg = approved.reduce((s, r) => s + r.rating, 0) / approved.length;
+      const fullStars = Math.round(avg);
+      const starHtml = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
+      const summaryHtml = `<div class="review-summary" data-ssr="1"><span style="font-size:22px;color:#ab8c52;letter-spacing:2px">${starHtml}</span><span style="margin-left:12px;font-family:'Karla',sans-serif;font-size:14px;color:#444"><strong>${avg.toFixed(1)}</strong> out of 5 &middot; based on ${approved.length} verified review${approved.length===1?'':'s'}</span></div>`;
+      const listHtml = '<ul class="reviews-list" data-ssr="1" style="list-style:none;padding:0;margin:18px 0">' + approved.slice(0, 5).map(r => {
+        const s = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+        const dt = new Date(r.created_at).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' });
+        const t = r.title ? `<strong style="display:block;margin-bottom:4px">${escTxt(r.title)}</strong>` : '';
+        const c = r.comment ? `<p style="margin:6px 0 0;color:#333;line-height:1.55">${escTxt(r.comment)}</p>` : '';
+        return `<li itemprop="review" itemscope itemtype="https://schema.org/Review" style="border-bottom:1px solid #eee;padding:14px 0"><div style="font-family:'Karla',sans-serif;font-size:13px;color:#666"><span itemprop="author" itemtype="https://schema.org/Person" itemscope><span itemprop="name">${escTxt(r.name)}</span></span> &middot; <time datetime="${escAttr(r.created_at)}" itemprop="datePublished">${dt}</time></div><div itemprop="reviewRating" itemscope itemtype="https://schema.org/Rating" style="color:#ab8c52;font-size:16px;letter-spacing:2px;margin:4px 0"><meta itemprop="ratingValue" content="${r.rating}"><meta itemprop="bestRating" content="5">${s}</div>${t}${c}</li>`;
+      }).join('') + '</ul>';
+      ssrReviews = summaryHtml + listHtml;
+      // Also embed Review entities in Product JSON-LD
+      jsonLd.review = approved.slice(0, 10).map(r => ({
+        '@type': 'Review',
+        author: { '@type': 'Person', name: r.name },
+        datePublished: r.created_at,
+        reviewBody: r.comment || '',
+        name: r.title || undefined,
+        reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 }
+      }));
+    }
+  } catch(e) { /* leave empty */ }
+  // Inject review HTML into the page (replace placeholder containers)
+  if (ssrReviews) {
+    html = html.replace('<div id="reviewSummary" class="review-summary"></div>\n  <div id="reviewsList" class="reviews-list"></div>',
+      `<div id="reviewSummary" class="review-summary" data-ssr="1"></div>\n  <div id="reviewsList" class="reviews-list" data-ssr="1">${ssrReviews}</div>`);
+  }
+
+  // ─── SSR: related products (same category, exclude self) ──
+  let ssrRelated = '';
+  try {
+    const related = db.prepare("SELECT id, slug, name, image_urls, price FROM purety_products WHERE category = ? AND id != ? AND price > 0 ORDER BY RANDOM() LIMIT 4").all(product.category || '', product.id);
+    if (related.length > 0) {
+      ssrRelated = related.map(r => {
+        const rImg = (r.image_urls || '').split(',')[0] || '';
+        const url = '/products/' + (r.slug || '');
+        return `<a class="related-card" href="${escAttr(url)}" style="text-decoration:none;color:inherit;display:block;border:1px solid #eee;border-radius:6px;overflow:hidden;background:#fff">${rImg ? `<div style="aspect-ratio:1;overflow:hidden;background:#faf8f4"><img src="${escAttr(rImg)}" alt="${escAttr(r.name)}" width="300" height="300" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover"></div>` : ''}<div style="padding:10px"><div style="font-family:'Karla',sans-serif;font-size:14px;line-height:1.3;margin-bottom:4px;color:#1a1a1a">${escTxt(r.name)}</div><div style="font-family:'Inter',sans-serif;font-size:14px;font-weight:600;color:#ab8c52">$${Number(r.price).toFixed(2)}</div></div></a>`;
+      }).join('');
+      html = html.replace('<div id="relatedSection" class="related-section" style="display:none">',
+        '<div id="relatedSection" class="related-section" data-ssr="1" style="display:block">');
+      html = html.replace('<div id="relatedGrid" class="related-grid"></div>',
+        `<div id="relatedGrid" class="related-grid" data-ssr="1" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px">${ssrRelated}</div>`);
+    }
+  } catch(e) { /* skip */ }
+
+  // ─── SSR: related blog posts (token-match against title) ──
+  try {
+    const stop = new Set(['the','a','an','and','of','to','for','with','by','our','your','from','in','on','is','it','this','that','at','as','be']);
+    const tokens = (product.name || '').toLowerCase().split(/[^a-z0-9]+/).filter(t => t && t.length > 2 && !stop.has(t));
+    const allPosts = db.prepare("SELECT slug, title, excerpt, hero_image FROM purety_blog_posts WHERE status='published' ORDER BY published_at DESC LIMIT 30").all();
+    const scored = allPosts.map(p => {
+      const hay = ((p.title||'') + ' ' + (p.excerpt||'')).toLowerCase();
+      let score = 0;
+      tokens.forEach(t => { if (hay.indexOf(t) !== -1) score++; });
+      return { p, score };
+    }).filter(x => x.score > 0).sort((a,b) => b.score - a.score).slice(0, 3);
+    if (scored.length > 0) {
+      const journalCards = scored.map(({p}) => `<a href="/blog/${escAttr(p.slug)}" style="text-decoration:none;color:inherit;display:block;border:1px solid #eee;border-radius:6px;overflow:hidden;background:#fff">${p.hero_image ? `<div style="aspect-ratio:16/9;overflow:hidden;background:#faf8f4"><img src="${escAttr(p.hero_image)}" alt="${escAttr(p.title)}" width="400" height="225" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover"></div>` : ''}<div style="padding:14px"><div style="font-family:'Playfair Display',serif;font-size:17px;line-height:1.3;color:#1a1a1a;margin-bottom:6px">${escTxt(p.title)}</div>${p.excerpt ? `<div style="font-family:'Karla',sans-serif;font-size:13px;color:#666;line-height:1.5">${escTxt(p.excerpt.substring(0,120))}…</div>` : ''}<div style="margin-top:10px;font-family:'Karla',sans-serif;font-size:12px;letter-spacing:1px;color:#ab8c52;text-transform:uppercase">Read article →</div></div></a>`).join('');
+      const journalSection = `\n<section class="journal-related" aria-label="Related articles" style="max-width:1200px;margin:48px auto;padding:0 20px"><h3 style="font-family:'Playfair Display',serif;font-size:24px;color:#1a1a1a;margin:0 0 18px">From the Journal</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px">${journalCards}</div></section>\n`;
+      html = html.replace('<button id="backToTop"', journalSection + '<button id="backToTop"');
+    }
+  } catch(e) { /* skip */ }
+
+  // Re-serialize JSON-LD if reviews were added (regenerate the Product script)
+  if (jsonLd.review) {
+    const updatedLd = `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n<script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>\n<script type="application/ld+json">${JSON.stringify(faqLd)}</script>\n`;
+    html = html.replace(ldScript, '\n' + updatedLd);
   }
   return html;
 }
@@ -269,13 +346,31 @@ app.get('/collections/:slug', (req, res) => {
     const ld = `\n<script type="application/ld+json">${JSON.stringify(itemListLd)}</script>\n<script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>\n`;
     const bootCol = `\n<script>window.__COLLECTION_CATEGORY__=${JSON.stringify(cat)};window.__COLLECTION_SLUG__=${JSON.stringify(req.params.slug)};</script>\n`;
     const fontPreload = `\n<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Domine:wght@400;700&family=Inter:wght@400;500;600&family=Karla:wght@400;500&display=swap">\n`;
-    html = html.replace('</title>', `</title>${fontPreload}${metaTags}${ld}${bootCol}`);
+    const gsc = process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${escAttr(process.env.GOOGLE_SITE_VERIFICATION)}">\n` : '';
+    html = html.replace('</title>', `</title>${gsc}${fontPreload}${metaTags}${ld}${bootCol}`);
     // Visible breadcrumb (matches BreadcrumbList JSON-LD)
     const crumbHtml = `\n<nav aria-label="Breadcrumb" class="breadcrumb-nav" style="max-width:1200px;margin:16px auto 0;padding:0 20px;font-family:'Karla',sans-serif;font-size:13px;letter-spacing:.5px;color:#6b6b6b">\n  <ol style="list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0">\n    <li><a href="/" style="color:#6b6b6b;text-decoration:none">Home</a></li>\n    <li aria-hidden="true">&rsaquo;</li>\n    <li aria-current="page" style="color:#222">${safeCat}</li>\n  </ol>\n</nav>\n`;
+    // Category hub: visible H1 + intro paragraph (auto-generated from category)
+    const introCopy = (() => {
+      const c = (cat || '').toLowerCase();
+      if (c.includes('test') || c.includes('diagnostic')) {
+        return `Doctor-curated, at-home diagnostic test kits processed by CLIA-certified labs. From comprehensive stool analysis and hormone panels to food sensitivity and organic acid profiles, every kit is the same one Dr. Dena and Jonathan Birch use in their Santa Barbara clinic. Order in minutes, collect at home, and get clinically validated results you can review with any qualified provider.`;
+      } else if (c.includes('skin') || c.includes('beauty')) {
+        return `Clinical-grade skincare formulated and used by the doctors at Purety Clinic. Each product is selected for proven actives, clean ingredient lists, and the kind of visible results we expect to see on our own patients — not marketing claims. Shop curated routines for hydration, anti-aging, and clear skin.`;
+      } else if (c.includes('child')) {
+        return `Gentle, doctor-formulated remedies designed by parents who are also clinicians. Every product in our children's collection is what Dr. Dena and Jonathan Birch keep in their own family medicine cabinet — clean ingredients, age-appropriate dosing, and honest answers about what works.`;
+      } else if (c.includes('supplement') || c.includes('vitamin')) {
+        return `Doctor-formulated supplements built around real clinical needs we see in patients every day. We use therapeutic dosing, third-party-tested ingredients, and bioavailable forms — never proprietary blends or filler. Browse foundational nutrients, targeted protocols, and practitioner-grade picks from our Santa Barbara practice.`;
+      } else if (c.includes('gut')) {
+        return `Targeted support for digestion, microbiome balance, and gut healing — selected by Dr. Dena and Jonathan Birch from years of treating chronic GI complaints in their Santa Barbara clinic. From clinically dosed probiotics to comprehensive stool diagnostics, build a gut-health protocol that actually moves the needle.`;
+      }
+      return `Hand-picked ${safeCat.toLowerCase()} from Purety Clinic — the same products Dr. Dena and Jonathan Birch trust in their Santa Barbara practice. Doctor-curated, third-party tested where applicable, and chosen for results, not marketing.`;
+    })();
+    const hubHtml = `\n<section class="category-hub" style="max-width:1200px;margin:24px auto 8px;padding:0 20px"><h1 style="font-family:'Playfair Display',serif;font-size:clamp(28px,4vw,38px);font-weight:600;color:#1a1a1a;margin:0 0 12px">${safeCat}</h1><p style="font-family:'Domine',serif;font-size:16px;line-height:1.7;color:#444;max-width:780px;margin:0">${introCopy}</p><p style="font-family:'Karla',sans-serif;font-size:13px;color:#888;margin:10px 0 0;letter-spacing:.5px">${count} ${count === 1 ? 'product' : 'products'} &middot; ships fast from the U.S.</p></section>\n`;
     if (html.indexOf('<main') !== -1) {
-      html = html.replace('<main', crumbHtml + '<main');
+      html = html.replace('<main', crumbHtml + hubHtml + '<main');
     } else {
-      html = html.replace('</header>', '</header>' + crumbHtml);
+      html = html.replace('</header>', '</header>' + crumbHtml + hubHtml);
     }
     res.send(html);
   } catch (e) {
@@ -433,16 +528,19 @@ app.delete('/api/products/:id', (req, res) => {
 });
 
 // ─── Reviews API ────────────────────────────────────────────
+// Admin: list ALL reviews (any status) for moderation
 app.get('/api/reviews', (req, res) => {
   try {
-    const reviews = db.prepare('SELECT r.*, p.name as product_name FROM purety_reviews r LEFT JOIN purety_products p ON r.product_id = p.id ORDER BY r.created_at DESC LIMIT 50').all();
-    res.json(reviews.map(r => ({ ...r, reviewer_name: r.name, title: r.product_name, body: r.comment })));
+    const isAdmin = req.query.pw === ADMIN_PW;
+    const where = isAdmin ? '' : "WHERE r.status = 'approved'";
+    const reviews = db.prepare(`SELECT r.*, p.name as product_name FROM purety_reviews r LEFT JOIN purety_products p ON r.product_id = p.id ${where} ORDER BY r.created_at DESC LIMIT 200`).all();
+    res.json(reviews.map(r => ({ ...r, reviewer_name: r.name, body: r.comment })));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 app.get('/api/reviews/summary/all', (req, res) => {
   try {
-    const rows = db.prepare('SELECT product_id, AVG(rating) as avg, COUNT(*) as count FROM purety_reviews GROUP BY product_id').all();
+    const rows = db.prepare("SELECT product_id, AVG(rating) as avg, COUNT(*) as count FROM purety_reviews WHERE status = 'approved' GROUP BY product_id").all();
     const map = {};
     rows.forEach(r => { map[r.product_id] = { avg: Math.round(r.avg * 10) / 10, count: r.count }; });
     res.json(map);
@@ -451,17 +549,31 @@ app.get('/api/reviews/summary/all', (req, res) => {
 
 app.get('/api/reviews/:productId', (req, res) => {
   try {
-    const reviews = db.prepare('SELECT * FROM purety_reviews WHERE product_id = ? ORDER BY created_at DESC').all(req.params.productId);
-    const avg = db.prepare('SELECT AVG(rating) as avg, COUNT(*) as count FROM purety_reviews WHERE product_id = ?').get(req.params.productId);
+    const reviews = db.prepare("SELECT * FROM purety_reviews WHERE product_id = ? AND status = 'approved' ORDER BY created_at DESC").all(req.params.productId);
+    const avg = db.prepare("SELECT AVG(rating) as avg, COUNT(*) as count FROM purety_reviews WHERE product_id = ? AND status = 'approved'").get(req.params.productId);
     res.json({ reviews, avg: avg.avg ? Math.round(avg.avg * 10) / 10 : null, count: avg.count });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 app.post('/api/reviews', (req, res) => {
   try {
-    const { product_id, name, rating, comment } = req.body;
+    const { product_id, name, rating, title, comment } = req.body;
     if (!product_id || !name || !rating || rating < 1 || rating > 5) return res.status(400).json({ error: 'Missing fields' });
-    db.prepare('INSERT INTO purety_reviews (product_id, name, rating, comment) VALUES (?, ?, ?, ?)').run(product_id, name.substring(0, 100), rating, (comment || '').substring(0, 1000));
+    db.prepare("INSERT INTO purety_reviews (product_id, name, rating, title, comment, status) VALUES (?, ?, ?, ?, ?, 'pending')")
+      .run(product_id, name.substring(0, 100), rating, (title || '').substring(0, 120), (comment || '').substring(0, 1000));
+    res.json({ ok: true, pending: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Admin: moderate a review (approve / reject / delete)
+app.post('/api/admin/reviews/:id', (req, res) => {
+  if (req.body.pw !== ADMIN_PW && req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const action = (req.body.action || '').toLowerCase();
+    if (action === 'approve') db.prepare("UPDATE purety_reviews SET status = 'approved' WHERE id = ?").run(req.params.id);
+    else if (action === 'reject') db.prepare("UPDATE purety_reviews SET status = 'rejected' WHERE id = ?").run(req.params.id);
+    else if (action === 'delete') db.prepare("DELETE FROM purety_reviews WHERE id = ?").run(req.params.id);
+    else return res.status(400).json({ error: 'Unknown action' });
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -1082,8 +1194,29 @@ function renderBlogPost(post) {
   const others = db.prepare("SELECT slug, title, hero_image FROM purety_blog_posts WHERE status='published' AND slug != ? ORDER BY published_at DESC LIMIT 3").all(post.slug);
   const esc = str => String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const related = others.length ? `<aside class="blog-related"><h3>More from the Journal</h3><div class="blog-grid">${others.map(o => `<article class="blog-card"><a href="/blog/${o.slug}">${o.hero_image ? '<img src="'+esc(o.hero_image)+'" alt="'+esc(o.title)+'" loading="lazy">' : ''}<div class="blog-card-body"><h3>${esc(o.title)}</h3><span class="read-more">Read &rarr;</span></div></a></article>`).join('')}</div></aside>` : '';
+  // Related products: token-match against title+excerpt+body
+  let relatedProductsHtml = '';
+  try {
+    const stop = new Set(['the','a','an','and','of','to','for','with','by','our','your','from','in','on','is','it','this','that','at','as','be','what','who','how','why','when']);
+    const hay = ((post.title||'') + ' ' + (post.excerpt||'') + ' ' + (post.body||'').replace(/<[^>]+>/g,' ')).toLowerCase();
+    const tokens = Array.from(new Set(hay.split(/[^a-z0-9]+/).filter(t => t && t.length > 3 && !stop.has(t)))).slice(0, 40);
+    const allProds = db.prepare("SELECT id, slug, name, image_urls, price, category FROM purety_products WHERE price > 0 AND slug IS NOT NULL AND slug != ''").all();
+    const scored = allProds.map(p => {
+      const t = ((p.name||'') + ' ' + (p.category||'')).toLowerCase();
+      let score = 0;
+      tokens.forEach(tk => { if (t.indexOf(tk) !== -1) score++; });
+      return { p, score };
+    }).filter(x => x.score > 0).sort((a,b) => b.score - a.score).slice(0, 4);
+    if (scored.length > 0) {
+      relatedProductsHtml = `<aside class="blog-products" aria-label="Related products" style="margin:48px 0 0;padding:32px 0;border-top:1px solid var(--border)"><h3 style="font-family:'Playfair Display',serif;font-size:24px;color:var(--text);margin:0 0 18px">Featured in this article</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px">${scored.map(({p}) => { const im = (p.image_urls||'').split(',')[0]||''; return `<a href="/products/${esc(p.slug)}" style="text-decoration:none;color:inherit;display:block;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:#fff">${im ? `<div style="aspect-ratio:1;overflow:hidden;background:var(--cream)"><img src="${esc(im)}" alt="${esc(p.name)}" width="300" height="300" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover"></div>` : ''}<div style="padding:12px"><div style="font-family:'Karla',sans-serif;font-size:14px;line-height:1.3;color:var(--text);margin-bottom:6px">${esc(p.name)}</div><div style="font-family:'Inter',sans-serif;font-size:14px;font-weight:600;color:var(--gold)">$${Number(p.price).toFixed(2)}</div></div></a>`; }).join('')}</div></aside>`;
+    }
+  } catch(e) { /* skip */ }
   const breadcrumbHtml = `<nav aria-label="Breadcrumb" style="font-size:13px;font-family:'Karla',sans-serif;color:var(--muted);margin-bottom:20px"><a href="/" style="color:var(--gold)">Home</a> <span style="color:var(--light-text);margin:0 6px">/</span> <a href="/blog" style="color:var(--gold)">Journal</a> <span style="color:var(--light-text);margin:0 6px">/</span> <span>${safeTitle}</span></nav>`;
-  const content = `${breadcrumbHtml}<article class="blog-post">${heroHtml}<header class="post-header"><p class="post-meta">${date} · ${post.author||'Purety Clinic'}</p><h1>${safeTitle}</h1>${post.excerpt ? '<p class="post-lede">'+post.excerpt+'</p>' : ''}</header><div class="post-body">${post.body || ''}</div><div class="post-cta"><a href="/collections.html" class="btn">Shop Our Products</a></div></article>${related}`;
+  const ctaBlock = relatedProductsHtml || `<div class="post-cta"><a href="/collections.html" class="btn">Shop Our Products</a></div>`;
+  const content = `${breadcrumbHtml}<article class="blog-post">${heroHtml}<header class="post-header"><p class="post-meta">${date} · ${post.author||'Purety Clinic'}</p><h1>${safeTitle}</h1>${post.excerpt ? '<p class="post-lede">'+post.excerpt+'</p>' : ''}</header><div class="post-body">${post.body || ''}</div>${ctaBlock}</article>${related}`;
+  // GSC verification meta (env-driven) — inject before </head>, since CANONICAL placeholder was already replaced above
+  const gsc = process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${escAttr(process.env.GOOGLE_SITE_VERIFICATION)}">\n` : '';
+  if (gsc) html = html.replace('</head>', gsc + '</head>');
   html = html.replace('<!--CONTENT-->', content);
   return html;
 }

@@ -145,6 +145,18 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_purety_reviews_product ON purety_reviews(product_id);
 `);
 
+// Add status column for moderation (idempotent migration)
+try {
+  const cols = db.prepare("PRAGMA table_info(purety_reviews)").all().map(c => c.name);
+  if (!cols.includes('status')) {
+    db.exec("ALTER TABLE purety_reviews ADD COLUMN status TEXT DEFAULT 'approved'");
+    db.exec("UPDATE purety_reviews SET status = 'approved' WHERE status IS NULL");
+  }
+  if (!cols.includes('title')) {
+    db.exec("ALTER TABLE purety_reviews ADD COLUMN title TEXT");
+  }
+} catch (e) { console.warn('[purety-db] reviews migration:', e.message); }
+
 // ─── Page Views (analytics) ──────────────────────────────────
 db.exec(`
   CREATE TABLE IF NOT EXISTS purety_pageviews (

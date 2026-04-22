@@ -109,6 +109,12 @@ td{padding:8px;border-bottom:1px solid #f0ece6}
       <button class="refresh" onclick="document.getElementById('blogEditor').style.display='none'">Cancel</button>
     </div>
   </div>
+
+  <div class="section">
+    <h2>Reviews <button class="refresh" onclick="loadReviews()">Refresh</button></h2>
+    <p style="font-size:13px;color:#888;margin:4px 0 12px">New reviews submitted by customers go to <strong>pending</strong> and only appear on product pages after you approve them.</p>
+    <div id="reviewsTable"></div>
+  </div>
 </div>
 
 <script>
@@ -190,6 +196,38 @@ function loadAll(){
 
   loadBlog();
   loadProducts();
+  loadReviews();
+}
+
+function loadReviews(){
+  fetch('/api/reviews?pw='+pw).then(function(r){return r.json();}).then(function(items){
+    if(!items || !items.length){ document.getElementById('reviewsTable').innerHTML='<div class="empty">No reviews yet</div>'; return; }
+    items.sort(function(a,b){
+      var sa = a.status==='pending'?0:(a.status==='approved'?1:2);
+      var sb = b.status==='pending'?0:(b.status==='approved'?1:2);
+      if (sa!==sb) return sa-sb;
+      return (b.created_at||'').localeCompare(a.created_at||'');
+    });
+    var h='<table><tr><th>Status</th><th>Product</th><th>Reviewer</th><th>Rating</th><th>Title / Comment</th><th>Date</th><th>Actions</th></tr>';
+    items.forEach(function(r){
+      var statusColor = r.status==='pending'?'#c98d2e':(r.status==='approved'?'#2e7d32':'#999');
+      var statusLabel = '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;background:'+statusColor+';color:#fff;text-transform:uppercase;letter-spacing:.5px">'+esc(r.status||'approved')+'</span>';
+      var stars = '★'.repeat(r.rating||0) + '☆'.repeat(5-(r.rating||0));
+      var body = (r.title?'<strong>'+esc(r.title)+'</strong><br>':'') + esc((r.comment||'').substring(0,180)) + ((r.comment||'').length>180?'…':'');
+      var actions = '';
+      if (r.status !== 'approved') actions += '<button class="refresh" onclick="modReview('+r.id+',\'approve\')">Approve</button> ';
+      if (r.status !== 'rejected') actions += '<button class="refresh" onclick="modReview('+r.id+',\'reject\')">Reject</button> ';
+      actions += '<button class="refresh" onclick="modReview('+r.id+',\'delete\')">Delete</button>';
+      h+='<tr><td>'+statusLabel+'</td><td>'+esc(r.product_name||('#'+r.product_id))+'</td><td>'+esc(r.reviewer_name||r.name||'')+'</td><td style="color:#ab8c52;letter-spacing:2px">'+stars+'</td><td style="max-width:340px;font-size:13px;line-height:1.4">'+body+'</td><td style="font-size:12px;color:#888">'+esc(r.created_at||'')+'</td><td>'+actions+'</td></tr>';
+    });
+    document.getElementById('reviewsTable').innerHTML=h+'</table>';
+  }).catch(function(){ document.getElementById('reviewsTable').innerHTML='<div class="empty">Reviews unavailable</div>'; });
+}
+
+function modReview(id, action){
+  if (action==='delete' && !confirm('Delete this review permanently?')) return;
+  fetch('/api/admin/reviews/'+id, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pw:pw, action:action}) })
+    .then(function(r){return r.json();}).then(function(){ loadReviews(); loadAll(); });
 }
 
 function loadProducts(){
