@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+const http = require('http');
+
+const HOST = process.env.SEO_AUDIT_HOST || 'localhost';
+const PORT = process.env.SEO_AUDIT_PORT || '5000';
+const BASE = `http://${HOST}:${PORT}`;
+
+function fetchUrl(p) {
+  return new Promise((resolve, reject) => {
+    http.get(BASE + p, res => {
+      let data = '';
+      res.on('data', d => data += d);
+      res.on('end', () => resolve({ status: res.statusCode, body: data, headers: res.headers }));
+    }).on('error', reject);
+  });
+}
+
+const REQUIRED_TAGS = [
+  { name: 'title', re: /<title>[^<]+<\/title>/i },
+  { name: 'meta description', re: /<meta\s+name="description"\s+content="[^"]+"/i },
+  { name: 'canonical', re: /<link\s+rel="canonical"\s+href="https?:\/\/[^"]+"/i },
+  { name: 'og:title', re: /<meta\s+property="og:title"/i },
+  { name: 'og:description', re: /<meta\s+property="og:description"/i },
+  { name: 'og:url', re: /<meta\s+property="og:url"/i },
+  { name: 'og:image', re: /<meta\s+property="og:image"/i },
+  { name: 'twitter:card', re: /<meta\s+name="twitter:card"/i },
+];
+
+async function audit(p, opts = {}) {
+  const r = await fetchUrl(p);
+  const findings = [];
+  if (r.status !== (opts.expect || 200)) findings.push(`status=${r.status} (expected ${opts.expect||200})`);
+  for (const t of REQUIRED_TAGS) {
+    if (opts.skip && opts.skip.includes(t.name)) continue;
+    if (!t.re.test(r.body)) findings.push(`missing ${t.name}`);
+  }
+  if (opts.requireJsonLd) {
+    for (const type of opts.requireJsonLd) {
+      const re = new RegExp(`"@type"\\s*:\\s*"${type}"`);
+      if (!re.test(r.body)) findings.push(`missing JSON-LD @type=${type}`);
+    }
+  }
+  return { path: p, status: r.status, findings };
+}
+
+(async () => {
+  console.log(`SEO audit against ${BASE}\n`);
+  const checks = [];
+  checks.push(await audit('/', { requireJsonLd: ['Organization'] }));
+  checks.push(await audit('/start-here.html'));
+  checks.push(await audit('/practitioners.html'));
+  checks.push(await audit('/bundles.html'));
+  checks.push(await audit('/shipping.html'));
+  checks.push(await audit('/terms.html'));
+  checks.push(await audit('/blog', { requireJsonLd: ['CollectionPage','BreadcrumbList'] }));
+  checks.push(await audit('/collections/skin-and-beauty', { requireJsonLd: ['CollectionPage','ItemList','BreadcrumbList'] }));
+  checks.push(await audit('/collections/testing-and-diagnostics', { requireJsonLd: ['CollectionPage','BreadcrumbList'] }));
+
+  // Audit a few real products via DB
+  try {
+    const db = require('../db');
+    const prods = db.prepare("SELECT slug FROM purety_products WHERE slug IS NOT NULL AND slug != '' LIMIT 5").all();
+    for (const p of prods) {
+      checks.push(await audit('/products/' + p.slug, { requireJsonLd: ['Product','BreadcrumbList','FAQPage'] }));
+    }
+    const blogs = db.prepare("SELECT slug FROM purety_blog_posts WHERE status='published' LIMIT 2").all();
+    for (const b of blogs) {
+      checks.push(await audit('/blog/' + b.slug, { requireJsonLd: ['Article','BreadcrumbList'] }));
+    }
+  } catch(e) { console.warn('DB sample skipped:', e.message); }
+
+  // Sitemap & robots
+  const sm = await fetchUrl('/sitemap.xml');
+  const smFindings = [];
+  if (sm.status !== 200) smFindings.push(`status=${sm.status}`);
+  if (!/xmlns:image/i.test(sm.body)) smFindings.push('missing image namespace');
+  if (!/<image:image>/i.test(sm.body)) smFindings.push('no <image:image> entries');
+  checks.push({ path:'/sitemap.xml', status: sm.status, findings: smFindings });
+
+  const rb = await fetchUrl('/robots.txt');
+  const rbFindings = [];
+  if (!/Disallow:\s*\/admin/i.test(rb.body)) rbFindings.push('admin not disallowed');
+  if (!/Disallow:\s*\/api/i.test(rb.body)) rbFindings.push('api not disallowed');
+  if (!/Sitemap:/i.test(rb.body)) rbFindings.push('missing Sitemap directive');
+  checks.push({ path:'/robots.txt', status: rb.status, findings: rbFindings });
+
+  let pass = 0, fail = 0;
+  for (const c of checks) {
+    if (c.findings.length === 0) { pass++; console.log(`OK   ${c.path}`); }
+    else { fail++; console.log(`FAIL ${c.path}  ->  ${c.findings.join('; ')}`); }
+  }
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail > 0 ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

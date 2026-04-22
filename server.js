@@ -100,25 +100,62 @@ app.use((req, res, next) => {
 // ─── Shared SSR helpers ─────────────────────────────────────
 function buildProductHtml(product, canonicalUrl) {
   let html = fs.readFileSync(path.join(__dirname, 'public', 'product.html'), 'utf8');
-  const name = (product.name || '').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  const desc = ((product.description || '').substring(0, 160)).replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const escAttr = s => String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const escTxt = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const name = escAttr(product.name || '');
+  const autoTitle = `${product.name} — Purety Clinic Shop`;
+  const metaTitle = escAttr(product.meta_title || autoTitle);
+  const autoDesc = (product.description || '').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().substring(0, 160);
+  const desc = escAttr(product.meta_description || autoDesc);
   const img = (product.image_urls || '').split(',')[0] || '';
   const price = parseFloat(product.price) || 0;
-  html = html.replace('<title>Product — Purety Clinic Shop</title>', `<title>${name} — Purety Clinic Shop</title>`);
-  const metaTags = `\n<link rel="canonical" href="${canonicalUrl}">\n<meta name="description" content="${desc}">\n<meta property="og:title" content="${name} — Purety Clinic">\n<meta property="og:description" content="${desc}">\n<meta property="og:type" content="product">\n<meta property="og:url" content="${canonicalUrl}">\n` + (img ? `<meta property="og:image" content="${img}">\n` : '') + `<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${name} — Purety Clinic">\n<meta name="twitter:description" content="${desc}">\n`;
+  const cat = product.category || 'Shop';
+  const catMap = slugs.getCategorySlugMap().toSlug || {};
+  const catSlug = catMap[cat] || '';
+  const catUrl = catSlug ? `https://puretyclinicshop.com/collections/${catSlug}` : 'https://puretyclinicshop.com/collections.html';
+  html = html.replace('<title>Product — Purety Clinic Shop</title>', `<title>${metaTitle}</title>`);
+  const metaTags = `\n<link rel="canonical" href="${canonicalUrl}">\n<meta name="description" content="${desc}">\n<meta property="og:title" content="${metaTitle}">\n<meta property="og:description" content="${desc}">\n<meta property="og:type" content="product">\n<meta property="og:url" content="${canonicalUrl}">\n<meta property="og:site_name" content="Purety Clinic Shop">\n` + (img ? `<meta property="og:image" content="${escAttr(img)}">\n<meta property="og:image:alt" content="${name}">\n` : '') + `<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${metaTitle}">\n<meta name="twitter:description" content="${desc}">\n` + (img ? `<meta name="twitter:image" content="${escAttr(img)}">\n` : '') + `<meta name="theme-color" content="#ab8c52">\n<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Domine:wght@400;700&family=Inter:wght@400;500;600&family=Karla:wght@400;500&display=swap">\n`;
+  // Rolling 1-year priceValidUntil
+  const validUntil = new Date(Date.now() + 365*24*60*60*1000).toISOString().slice(0,10);
+  const sku = product.slug || ('purety-' + product.id);
+  const isTestKit = (product.category || '') === 'Testing & Diagnostics';
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name || '',
-    description: (product.description || '').substring(0, 500),
+    description: ((product.description || '').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()).substring(0, 500),
     url: canonicalUrl,
+    sku: sku,
+    mpn: sku,
+    category: product.category || undefined,
     brand: { '@type': 'Brand', name: (product.name || '').includes("Doctor's Data") ? "Doctor's Data" : (product.name || '').includes("US BioTek") ? "US BioTek Laboratories" : 'Purety Clinic' },
     offers: {
       '@type': 'Offer',
       price: price.toFixed(2),
       priceCurrency: 'USD',
+      priceValidUntil: validUntil,
+      url: canonicalUrl,
+      itemCondition: 'https://schema.org/NewCondition',
       availability: product.stock_status === 'out_of_stock' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
-      seller: { '@type': 'Organization', name: 'Purety Clinic' }
+      seller: { '@type': 'Organization', name: 'Purety Clinic' },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'US',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 30,
+        returnMethod: 'https://schema.org/ReturnByMail',
+        returnFees: 'https://schema.org/FreeReturn'
+      },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingRate: { '@type': 'MonetaryAmount', value: price >= 120 ? '0' : '7.95', currency: 'USD' },
+        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'US' },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' },
+          transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 5, unitCode: 'DAY' }
+        }
+      }
     }
   };
   if (img) jsonLd.image = img;
@@ -128,8 +165,17 @@ function buildProductHtml(product, canonicalUrl) {
       jsonLd.aggregateRating = { '@type': 'AggregateRating', ratingValue: parseFloat(rev.avg).toFixed(1), reviewCount: rev.cnt, bestRating: '5', worstRating: '1' };
     }
   } catch(e) {}
+  // BreadcrumbList: Home > Category > Product
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type':'ListItem', position:1, name:'Home', item:'https://puretyclinicshop.com/' },
+      { '@type':'ListItem', position:2, name: cat, item: catUrl },
+      { '@type':'ListItem', position:3, name: product.name || '' }
+    ]
+  };
   // Product FAQ schema (generic FAQs about doctor-formulated supplements/test kits)
-  const isTestKit = (product.category || '') === 'Testing & Diagnostics';
   const faqEntities = isTestKit ? [
     { q: 'How do I use this test kit?', a: 'Each kit includes step-by-step instructions. You collect your sample at home, then mail it to the lab using the prepaid shipping label. Results are typically available within 2–3 weeks.' },
     { q: 'Do I need a doctor to order this?', a: 'No. Purety Clinic kits are ordered directly. Once your results are back, we recommend reviewing them with a qualified healthcare provider who can help interpret findings.' },
@@ -144,8 +190,7 @@ function buildProductHtml(product, canonicalUrl) {
     '@type': 'FAQPage',
     mainEntity: faqEntities.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
   };
-  const ldScript = `\n<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n<script type="application/ld+json">${JSON.stringify(faqLd)}</script>\n`;
-  const catMap = slugs.getCategorySlugMap().toSlug || {};
+  const ldScript = `\n<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n<script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>\n<script type="application/ld+json">${JSON.stringify(faqLd)}</script>\n`;
   const bootScript = '\n<script>window.__PRODUCT_ID__=' + JSON.stringify(product.id) + ';window.__PRODUCT_SLUG__=' + JSON.stringify(product.slug||'') + ';window.__PRODUCT_CATEGORY__=' + JSON.stringify(product.category||'') + ';window.__PRODUCT_FAQ__=' + JSON.stringify(faqEntities) + ';window.__CATEGORY_SLUG_MAP__=' + JSON.stringify(catMap) + ';</script>\n';
   html = html.replace('</title>', `</title>${metaTags}${ldScript}${bootScript}`);
   if (img) {
@@ -178,19 +223,49 @@ app.get('/collections/:slug', (req, res) => {
     const { fromSlug } = slugs.getCategorySlugMap();
     const cat = fromSlug[req.params.slug];
     if (!cat) return res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
-    const count = db.prepare('SELECT COUNT(*) as c FROM purety_products WHERE category = ?').get(cat);
+    const escAttr = s => String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const products = db.prepare('SELECT id, name, slug, image_urls, price FROM purety_products WHERE category = ? ORDER BY name').all(cat);
+    const count = products.length;
     let html = fs.readFileSync(path.join(__dirname, 'public', 'collections.html'), 'utf8');
-    const safeCat = cat.replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const safeCat = escAttr(cat);
     const canonical = `https://puretyclinicshop.com/collections/${req.params.slug}`;
+    const ogImg = (products.find(p => p.image_urls && p.image_urls.split(',')[0]) || {}).image_urls || '';
+    const ogImgUrl = ogImg ? ogImg.split(',')[0] : 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png?v=1665414764&width=1200';
     html = html.replace('<title>Collections — Purety Clinic Shop</title>', `<title>${safeCat} — Purety Clinic Shop</title>`);
     html = html.replace('<link rel="canonical" href="https://puretyclinicshop.com/collections.html">', '');
     html = html.replace(/<meta name="description" content="Browse diagnostic[^"]*">/, '');
     html = html.replace(/<meta property="og:url" content="https:\/\/purety\.cash\.bot\/collections\.html">/, '');
     html = html.replace(/<meta property="og:title" content="Collections[^"]*">/, '');
     html = html.replace(/<meta property="og:description" content="Browse health[^"]*">/, '');
-    const metaTags = `\n<link rel="canonical" href="${canonical}">\n<meta name="description" content="Shop ${safeCat} products from Purety Clinic. ${count.c} doctor-curated items available.">\n<meta property="og:title" content="${safeCat} — Purety Clinic">\n<meta property="og:description" content="Shop ${safeCat} products from Purety Clinic. Curated by Dr. Dena and Dr. Jonathan Birch.">\n<meta property="og:url" content="${canonical}">\n`;
+    const desc = `Shop ${safeCat} products from Purety Clinic. ${count} doctor-curated items, doctor-formulated supplements and clinical-grade picks from Dr. Dena and Jonathan Birch. Ships fast from the U.S.`;
+    const metaTags = `\n<link rel="canonical" href="${canonical}">\n<meta name="description" content="${desc}">\n<meta property="og:title" content="${safeCat} — Purety Clinic">\n<meta property="og:description" content="${desc}">\n<meta property="og:type" content="website">\n<meta property="og:url" content="${canonical}">\n<meta property="og:image" content="${escAttr(ogImgUrl)}">\n<meta property="og:site_name" content="Purety Clinic Shop">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${safeCat} — Purety Clinic">\n<meta name="twitter:description" content="${desc}">\n<meta name="twitter:image" content="${escAttr(ogImgUrl)}">\n`;
+    // CollectionPage + ItemList + BreadcrumbList JSON-LD
+    const itemListLd = {
+      '@context':'https://schema.org','@type':'CollectionPage',
+      name: cat + ' — Purety Clinic',
+      url: canonical,
+      description: desc,
+      mainEntity: {
+        '@type':'ItemList',
+        numberOfItems: count,
+        itemListElement: products.slice(0, 50).map((p,i) => ({
+          '@type':'ListItem', position: i+1,
+          url: 'https://puretyclinicshop.com/products/' + (p.slug || ''),
+          name: p.name,
+          image: (p.image_urls || '').split(',')[0] || undefined
+        }))
+      }
+    };
+    const breadcrumbLd = {
+      '@context':'https://schema.org','@type':'BreadcrumbList',
+      itemListElement: [
+        { '@type':'ListItem', position:1, name:'Home', item:'https://puretyclinicshop.com/' },
+        { '@type':'ListItem', position:2, name: cat, item: canonical }
+      ]
+    };
+    const ld = `\n<script type="application/ld+json">${JSON.stringify(itemListLd)}</script>\n<script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>\n`;
     const bootCol = `\n<script>window.__COLLECTION_CATEGORY__=${JSON.stringify(cat)};window.__COLLECTION_SLUG__=${JSON.stringify(req.params.slug)};</script>\n`;
-    html = html.replace('</title>', `</title>${metaTags}${bootCol}`);
+    html = html.replace('</title>', `</title>${metaTags}${ld}${bootCol}`);
     res.send(html);
   } catch (e) {
     res.sendFile(path.join(__dirname, 'public', 'collections.html'));
@@ -296,12 +371,12 @@ app.get('/api/products', (req, res) => {
 
 app.post('/api/products', (req, res) => {
   if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
-  const { name, description, price, category, image_urls, stock_status, proprietary, source_url } = req.body;
+  const { name, description, price, category, image_urls, stock_status, proprietary, source_url, meta_title, meta_description } = req.body;
   if (!name) return res.status(400).json({ error: 'name is required' });
   try {
     const result = db.prepare(
-      'INSERT INTO purety_products (name, description, price, category, image_urls, stock_status, proprietary, source_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run(name, description || null, price || null, category || null, image_urls || null, stock_status || 'in_stock', proprietary ? 1 : 0, source_url || null);
+      'INSERT INTO purety_products (name, description, price, category, image_urls, stock_status, proprietary, source_url, meta_title, meta_description) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(name, description || null, price || null, category || null, image_urls || null, stock_status || 'in_stock', proprietary ? 1 : 0, source_url || null, meta_title || null, meta_description || null);
     try { slugs.populateProductSlugs(); } catch(e) {}
     const product = db.prepare('SELECT * FROM purety_products WHERE id = ?').get(result.lastInsertRowid);
     res.json(product);
@@ -325,11 +400,11 @@ app.get('/api/products/:id', (req, res) => {
 
 app.put('/api/products/:id', (req, res) => {
   if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
-  const { name, description, price, category, image_urls, stock_status, proprietary, source_url } = req.body;
+  const { name, description, price, category, image_urls, stock_status, proprietary, source_url, meta_title, meta_description } = req.body;
   try {
     db.prepare(
-      'UPDATE purety_products SET name=?, description=?, price=?, category=?, image_urls=?, stock_status=?, proprietary=?, source_url=?, updated_at=datetime("now") WHERE id=?'
-    ).run(name, description || null, price || null, category || null, image_urls || null, stock_status || 'in_stock', proprietary ? 1 : 0, source_url || null, req.params.id);
+      'UPDATE purety_products SET name=?, description=?, price=?, category=?, image_urls=?, stock_status=?, proprietary=?, source_url=?, meta_title=?, meta_description=?, updated_at=datetime("now") WHERE id=?'
+    ).run(name, description || null, price || null, category || null, image_urls || null, stock_status || 'in_stock', proprietary ? 1 : 0, source_url || null, meta_title || null, meta_description || null, req.params.id);
     try { slugs.populateProductSlugs(); } catch(e) {}
     const product = db.prepare('SELECT * FROM purety_products WHERE id = ?').get(req.params.id);
     if (!product) return res.status(404).json({ error: 'Product not found' });
@@ -894,9 +969,10 @@ app.get('/api/ads/export/csv', (req, res) => {
 
 // ─── Dynamic Sitemap ─────────────────────────────────────────
 app.get('/sitemap.xml', (req, res) => {
-  const products = db.prepare('SELECT id, name, slug FROM purety_products').all();
+  const products = db.prepare('SELECT id, name, slug, image_urls, updated_at FROM purety_products').all();
   const today = new Date().toISOString().split('T')[0];
-  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+  const escXml = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n';
   xml += `  <url><loc>https://puretyclinicshop.com/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n`;
   xml += `  <url><loc>https://puretyclinicshop.com/bundles.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
   xml += `  <url><loc>https://puretyclinicshop.com/practitioners.html</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>\n`;
@@ -912,12 +988,18 @@ app.get('/sitemap.xml', (req, res) => {
       xml += `  <url><loc>https://puretyclinicshop.com/collections/${cSlug}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
     });
   } catch(e) {}
-  // Product pages — clean URLs
+  // Product pages — clean URLs (with image entries and per-product lastmod)
   const testKitIds = new Set(db.prepare("SELECT id FROM purety_products WHERE category='Testing & Diagnostics'").all().map(r => r.id));
   products.forEach(p => {
     if (!p.slug) return;
     const prio = testKitIds.has(p.id) ? '0.9' : '0.7';
-    xml += `  <url><loc>https://puretyclinicshop.com/products/${p.slug}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${prio}</priority></url>\n`;
+    const lastmod = (p.updated_at || today).substring(0, 10);
+    const firstImg = (p.image_urls || '').split(',')[0].trim();
+    let imgBlock = '';
+    if (firstImg && /^https?:/i.test(firstImg)) {
+      imgBlock = `\n    <image:image><image:loc>${escXml(firstImg)}</image:loc><image:title>${escXml(p.name)}</image:title></image:image>`;
+    }
+    xml += `  <url><loc>https://puretyclinicshop.com/products/${p.slug}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>${prio}</priority>${imgBlock}</url>\n`;
   });
   // Blog posts
   try {
@@ -935,7 +1017,7 @@ app.get('/sitemap.xml', (req, res) => {
 // ─── Blog: list + detail routes ──────────────────────────────
 function renderBlogList() {
   const posts = db.prepare("SELECT slug, title, excerpt, hero_image, author, published_at FROM purety_blog_posts WHERE status='published' ORDER BY published_at DESC").all();
-  const itemListLd = { '@context':'https://schema.org', '@type':'ItemList', name:'Purety Clinic Journal', itemListElement: posts.map((p,i)=>({ '@type':'ListItem', position:i+1, url:'https://puretyclinicshop.com/blog/'+p.slug, name:p.title })) };
+  const itemListLd = { '@context':'https://schema.org', '@type':'CollectionPage', name:'Purety Clinic Journal', url:'https://puretyclinicshop.com/blog', mainEntity: { '@type':'ItemList', numberOfItems: posts.length, itemListElement: posts.map((p,i)=>({ '@type':'ListItem', position:i+1, url:'https://puretyclinicshop.com/blog/'+p.slug, name:p.title })) } };
   const esc = str => String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const itemsHtml = posts.map(p => {
     const date = new Date(p.published_at).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
@@ -949,7 +1031,11 @@ function renderBlogList() {
   html = html.replace('<!--CANONICAL-->', 'https://puretyclinicshop.com/blog');
   html = html.replace('<!--OG_URL-->', 'https://puretyclinicshop.com/blog');
   html = html.replace(/<!--OG_IMAGE-->/g, posts[0] && posts[0].hero_image ? posts[0].hero_image : 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png');
-  html = html.replace('<!--JSONLD-->', '<script type="application/ld+json">' + JSON.stringify(itemListLd) + '</script>\n<script type="application/ld+json">' + JSON.stringify({
+  const blogBreadcrumb = { '@context':'https://schema.org','@type':'BreadcrumbList', itemListElement:[
+    { '@type':'ListItem', position:1, name:'Home', item:'https://puretyclinicshop.com/' },
+    { '@type':'ListItem', position:2, name:'Journal', item:'https://puretyclinicshop.com/blog' }
+  ]};
+  html = html.replace('<!--JSONLD-->', '<script type="application/ld+json">' + JSON.stringify(itemListLd) + '</script>\n<script type="application/ld+json">' + JSON.stringify(blogBreadcrumb) + '</script>\n<script type="application/ld+json">' + JSON.stringify({
     '@context':'https://schema.org','@type':'Blog','name':'Purety Clinic Journal','url':'https://puretyclinicshop.com/blog',
     'blogPost': posts.map(p => ({ '@type':'BlogPosting', headline: p.title, url: 'https://puretyclinicshop.com/blog/' + p.slug, datePublished: p.published_at, author: { '@type':'Person', name: p.author || 'Dr. Dena & Jonathan Birch' } }))
   }) + '</script>');
@@ -971,13 +1057,19 @@ function renderBlogPost(post) {
   html = html.replace('<!--OG_URL-->', canonical);
   html = html.replace(/<!--OG_IMAGE-->/g, post.hero_image || 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png');
   const ld = { '@context':'https://schema.org','@type':'Article', headline: post.title, description: post.excerpt || '', image: post.hero_image || undefined, author: { '@type':'Person', name: post.author || 'Dr. Dena & Jonathan Birch' }, publisher: { '@type':'Organization', name: 'Purety Clinic', logo: { '@type':'ImageObject', url: 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png' } }, datePublished: dateISO, dateModified: post.updated_at ? new Date(post.updated_at).toISOString() : dateISO, mainEntityOfPage: { '@type':'WebPage', '@id': canonical } };
-  html = html.replace('<!--JSONLD-->', '<script type="application/ld+json">' + JSON.stringify(ld) + '</script>');
+  const breadcrumbLd = { '@context':'https://schema.org','@type':'BreadcrumbList', itemListElement:[
+    { '@type':'ListItem', position:1, name:'Home', item:'https://puretyclinicshop.com/' },
+    { '@type':'ListItem', position:2, name:'Journal', item:'https://puretyclinicshop.com/blog' },
+    { '@type':'ListItem', position:3, name: post.title, item: canonical }
+  ]};
+  html = html.replace('<!--JSONLD-->', '<script type="application/ld+json">' + JSON.stringify(ld) + '</script>\n<script type="application/ld+json">' + JSON.stringify(breadcrumbLd) + '</script>');
   const heroHtml = post.hero_image ? `<img class="post-hero" src="${post.hero_image}" alt="${safeTitle}">` : '';
   // Related articles
   const others = db.prepare("SELECT slug, title, hero_image FROM purety_blog_posts WHERE status='published' AND slug != ? ORDER BY published_at DESC LIMIT 3").all(post.slug);
   const esc = str => String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const related = others.length ? `<aside class="blog-related"><h3>More from the Journal</h3><div class="blog-grid">${others.map(o => `<article class="blog-card"><a href="/blog/${o.slug}">${o.hero_image ? '<img src="'+esc(o.hero_image)+'" alt="'+esc(o.title)+'" loading="lazy">' : ''}<div class="blog-card-body"><h3>${esc(o.title)}</h3><span class="read-more">Read &rarr;</span></div></a></article>`).join('')}</div></aside>` : '';
-  const content = `<article class="blog-post">${heroHtml}<header class="post-header"><p class="post-meta">${date} · ${post.author||'Purety Clinic'}</p><h1>${safeTitle}</h1>${post.excerpt ? '<p class="post-lede">'+post.excerpt+'</p>' : ''}</header><div class="post-body">${post.body || ''}</div><div class="post-cta"><a href="/collections.html" class="btn">Shop Our Products</a></div></article>${related}`;
+  const breadcrumbHtml = `<nav aria-label="Breadcrumb" style="font-size:13px;font-family:'Karla',sans-serif;color:var(--muted);margin-bottom:20px"><a href="/" style="color:var(--gold)">Home</a> <span style="color:var(--light-text);margin:0 6px">/</span> <a href="/blog" style="color:var(--gold)">Journal</a> <span style="color:var(--light-text);margin:0 6px">/</span> <span>${safeTitle}</span></nav>`;
+  const content = `${breadcrumbHtml}<article class="blog-post">${heroHtml}<header class="post-header"><p class="post-meta">${date} · ${post.author||'Purety Clinic'}</p><h1>${safeTitle}</h1>${post.excerpt ? '<p class="post-lede">'+post.excerpt+'</p>' : ''}</header><div class="post-body">${post.body || ''}</div><div class="post-cta"><a href="/collections.html" class="btn">Shop Our Products</a></div></article>${related}`;
   html = html.replace('<!--CONTENT-->', content);
   return html;
 }

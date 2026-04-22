@@ -1,3 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /admin.html
+Disallow: /admin
+Disallow: /cart.html
+Disallow: /thank-you.html
+Disallow: /api/
+
 Sitemap: https://puretyclinicshop.com/sitemap.xml
