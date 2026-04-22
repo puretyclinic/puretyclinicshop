@@ -113,6 +113,13 @@ td{padding:8px;border-bottom:1px solid #f0ece6}
   <div class="section">
     <h2>Reviews <button class="refresh" onclick="loadReviews()">Refresh</button></h2>
     <p style="font-size:13px;color:#888;margin:4px 0 12px">New reviews submitted by customers go to <strong>pending</strong> and only appear on product pages after you approve them.</p>
+    <div style="background:#faf8f4;border:1px solid #e8e4de;border-radius:6px;padding:14px;margin-bottom:16px">
+      <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Email me when a new review is submitted</label>
+      <p style="font-size:12px;color:#888;margin:0 0 8px">Leave blank to disable notifications. You'll get an email with the review details and a link back here.</p>
+      <input id="reviewNotifyEmail" type="email" placeholder="you@example.com" style="width:60%;padding:8px;border:1px solid #ddd;border-radius:4px;margin-right:8px">
+      <button class="refresh" onclick="saveReviewNotify()">Save</button>
+      <span id="reviewNotifyStatus" style="margin-left:10px;font-size:12px;color:#2e7d32"></span>
+    </div>
     <div id="reviewsTable"></div>
   </div>
 </div>
@@ -197,6 +204,25 @@ function loadAll(){
   loadBlog();
   loadProducts();
   loadReviews();
+  loadReviewNotify();
+}
+
+function loadReviewNotify(){
+  fetch('/api/admin/settings/review_notification_email?pw='+pw)
+    .then(function(r){return r.json();}).then(function(d){
+      var el = document.getElementById('reviewNotifyEmail');
+      if (el) el.value = d.value || '';
+    }).catch(function(){});
+}
+
+function saveReviewNotify(){
+  var val = document.getElementById('reviewNotifyEmail').value.trim();
+  fetch('/api/admin/settings/review_notification_email', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pw:pw, value:val}) })
+    .then(function(r){return r.json();}).then(function(){
+      var s = document.getElementById('reviewNotifyStatus');
+      s.textContent = val ? 'Saved — notifications going to ' + val : 'Saved — notifications disabled';
+      setTimeout(function(){ s.textContent=''; }, 4000);
+    });
 }
 
 function loadReviews(){

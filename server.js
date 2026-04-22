@@ -559,9 +559,46 @@ app.post('/api/reviews', (req, res) => {
   try {
     const { product_id, name, rating, title, comment } = req.body;
     if (!product_id || !name || !rating || rating < 1 || rating > 5) return res.status(400).json({ error: 'Missing fields' });
-    db.prepare("INSERT INTO purety_reviews (product_id, name, rating, title, comment, status) VALUES (?, ?, ?, ?, ?, 'pending')")
-      .run(product_id, name.substring(0, 100), rating, (title || '').substring(0, 120), (comment || '').substring(0, 1000));
+    const safeName = name.substring(0, 100);
+    const safeTitle = (title || '').substring(0, 120);
+    const safeComment = (comment || '').substring(0, 1000);
+    const info = db.prepare("INSERT INTO purety_reviews (product_id, name, rating, title, comment, status) VALUES (?, ?, ?, ?, ?, 'pending')")
+      .run(product_id, safeName, rating, safeTitle, safeComment);
     res.json({ ok: true, pending: true });
+
+    // Fire-and-forget admin notification email
+    setImmediate(() => {
+      try {
+        const notify = db.prepare("SELECT value FROM settings WHERE key='review_notification_email'").get()?.value
+          || process.env.REVIEW_NOTIFICATION_EMAIL || process.env.ADMIN_EMAIL;
+        if (!notify) return;
+        const prod = db.prepare('SELECT name, slug FROM purety_products WHERE id = ?').get(product_id);
+        const prodName = prod?.name || ('#' + product_id);
+        const prodUrl = prod?.slug ? `https://puretyclinicshop.com/products/${prod.slug}` : '';
+        const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+        const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const adminUrl = (process.env.PUBLIC_URL || 'https://puretyclinicshop.com') + '/admin.html';
+        const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1a1a1a">
+          <h2 style="font-family:Georgia,serif;color:#1a1a1a;margin:0 0 4px">New review awaiting approval</h2>
+          <p style="color:#666;margin:0 0 20px;font-size:14px">A customer just submitted a review on Purety Clinic Shop.</p>
+          <div style="border:1px solid #e8e4de;border-radius:8px;padding:18px;background:#faf8f4">
+            <div style="font-size:13px;color:#888;margin-bottom:6px">Product</div>
+            <div style="font-size:16px;font-weight:600;margin-bottom:14px">${esc(prodName)}${prodUrl ? ` &middot; <a href="${prodUrl}" style="color:#ab8c52;font-size:13px;font-weight:400">view</a>` : ''}</div>
+            <div style="font-size:13px;color:#888;margin-bottom:4px">Reviewer</div>
+            <div style="margin-bottom:14px">${esc(safeName)}</div>
+            <div style="font-size:13px;color:#888;margin-bottom:4px">Rating</div>
+            <div style="color:#ab8c52;font-size:20px;letter-spacing:3px;margin-bottom:14px">${stars} <span style="color:#666;font-size:13px;letter-spacing:0">(${rating}/5)</span></div>
+            ${safeTitle ? `<div style="font-size:13px;color:#888;margin-bottom:4px">Title</div><div style="margin-bottom:14px;font-weight:600">${esc(safeTitle)}</div>` : ''}
+            ${safeComment ? `<div style="font-size:13px;color:#888;margin-bottom:4px">Comment</div><div style="line-height:1.55;color:#333">${esc(safeComment)}</div>` : '<div style="color:#999;font-style:italic">No comment provided</div>'}
+          </div>
+          <p style="margin:24px 0 0"><a href="${adminUrl}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:4px;font-size:14px">Review in Admin →</a></p>
+          <p style="font-size:12px;color:#999;margin:18px 0 0">This review is hidden from your product page until you approve it.</p>
+        </div>`;
+        const text = `New review on ${prodName}\n\nFrom: ${safeName}\nRating: ${rating}/5\n${safeTitle ? 'Title: ' + safeTitle + '\n' : ''}${safeComment ? '\n' + safeComment + '\n' : ''}\nApprove or reject in the admin: ${adminUrl}`;
+        emailSender.sendEmail({ to: notify, subject: `[Purety] New ${rating}★ review on ${prodName}`, text, html, skipFooter: true })
+          .catch(err => console.error('[reviews] notification email failed:', err.message));
+      } catch (e) { console.error('[reviews] notification error:', e.message); }
+    });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -917,6 +954,25 @@ app.get('/api/stats', (req, res) => {
     const reviews = db.prepare('SELECT COUNT(*) as count FROM purety_reviews').get().count;
     const pageviews = db.prepare('SELECT COUNT(*) as count FROM purety_pageviews').get().count;
     res.json({ products, subscribers, fmtRequests, contacts, orders, reviews, pageviews });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─── Settings API (admin-only) ───────────────────────────────
+app.get('/api/admin/settings/:key', (req, res) => {
+  if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(req.params.key);
+    res.json({ value: row?.value || '' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/admin/settings/:key', (req, res) => {
+  if (req.body.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const value = (req.body.value || '').toString().substring(0, 500);
+    db.prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=datetime('now')")
+      .run(req.params.key, value);
+    res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
