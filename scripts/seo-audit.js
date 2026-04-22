@@ -52,6 +52,12 @@ async function audit(p, opts = {}) {
   checks.push(await audit('/bundles.html'));
   checks.push(await audit('/shipping.html'));
   checks.push(await audit('/terms.html'));
+  checks.push(await audit('/about.html'));
+  checks.push(await audit('/contact.html'));
+  checks.push(await audit('/faq.html'));
+  checks.push(await audit('/privacy.html'));
+  checks.push(await audit('/fmt/'));
+  checks.push(await audit('/404.html', { expect: 200 }));
   checks.push(await audit('/blog', { requireJsonLd: ['CollectionPage','BreadcrumbList'] }));
   checks.push(await audit('/collections/skin-and-beauty', { requireJsonLd: ['CollectionPage','ItemList','BreadcrumbList'] }));
   checks.push(await audit('/collections/testing-and-diagnostics', { requireJsonLd: ['CollectionPage','BreadcrumbList'] }));

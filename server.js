@@ -1049,9 +1049,12 @@ function renderBlogPost(post) {
   const tplPath = path.join(__dirname, 'public', 'blog-template.html');
   let html = fs.readFileSync(tplPath, 'utf8');
   const safeTitle = (post.title||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-  const safeExcerpt = (post.excerpt||'').replace(/"/g,'&quot;').replace(/</g,'&lt;').substring(0,160);
+  const escAttr = s => String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const autoExcerpt = (post.excerpt||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().substring(0,160);
+  const safeExcerpt = escAttr(post.meta_description || autoExcerpt);
   const canonical = `https://puretyclinicshop.com/blog/${post.slug}`;
-  html = html.replace(/<!--TITLE-->/g, `${safeTitle} — Purety Clinic`);
+  const metaTitle = escAttr(post.meta_title || `${post.title} — Purety Clinic`);
+  html = html.replace(/<!--TITLE-->/g, metaTitle);
   html = html.replace(/<!--DESCRIPTION-->/g, safeExcerpt);
   html = html.replace('<!--CANONICAL-->', canonical);
   html = html.replace('<!--OG_URL-->', canonical);
@@ -1109,13 +1112,14 @@ app.get('/api/admin/blog-posts', (req, res) => {
 
 app.post('/api/admin/blog-posts', (req, res) => {
   if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
-  const { slug, title, excerpt, body, hero_image, author, status, published_at } = req.body || {};
+  const { slug, title, excerpt, body, hero_image, author, status, published_at, meta_title, meta_description } = req.body || {};
   if (!slug || !title || !body) return res.status(400).json({ error: 'slug, title, body required' });
   try {
-    db.prepare(`INSERT INTO purety_blog_posts (slug, title, excerpt, body, hero_image, author, status, published_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    db.prepare(`INSERT INTO purety_blog_posts (slug, title, excerpt, body, hero_image, author, status, published_at, meta_title, meta_description)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       slug, title, excerpt || '', body, hero_image || '', author || 'Purety Clinic',
-      status || 'published', published_at || new Date().toISOString()
+      status || 'published', published_at || new Date().toISOString(),
+      meta_title || null, meta_description || null
     );
     const post = db.prepare("SELECT * FROM purety_blog_posts WHERE slug = ?").get(slug);
     res.json(post);
@@ -1124,10 +1128,10 @@ app.post('/api/admin/blog-posts', (req, res) => {
 
 app.put('/api/admin/blog-posts/:slug', (req, res) => {
   if (req.query.pw !== ADMIN_PW) return res.status(401).json({ error: 'Unauthorized' });
-  const { title, excerpt, body, hero_image, author, status, published_at } = req.body || {};
+  const { title, excerpt, body, hero_image, author, status, published_at, meta_title, meta_description } = req.body || {};
   try {
-    const r = db.prepare(`UPDATE purety_blog_posts SET title=?, excerpt=?, body=?, hero_image=?, author=?, status=?, published_at=? WHERE slug=?`)
-      .run(title, excerpt || '', body, hero_image || '', author || 'Purety Clinic', status || 'published', published_at || new Date().toISOString(), req.params.slug);
+    const r = db.prepare(`UPDATE purety_blog_posts SET title=?, excerpt=?, body=?, hero_image=?, author=?, status=?, published_at=?, meta_title=?, meta_description=?, updated_at=datetime('now') WHERE slug=?`)
+      .run(title, excerpt || '', body, hero_image || '', author || 'Purety Clinic', status || 'published', published_at || new Date().toISOString(), meta_title || null, meta_description || null, req.params.slug);
     if (!r.changes) return res.status(404).json({ error: 'Not found' });
     const post = db.prepare("SELECT * FROM purety_blog_posts WHERE slug = ?").get(req.params.slug);
     res.json(post);

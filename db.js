@@ -245,6 +245,18 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_purety_blog_posts_published ON purety_blog_posts(published_at);
 `);
 
+try {
+  const bcols = db.prepare("PRAGMA table_info(purety_blog_posts)").all();
+  if (!bcols.some(c => c.name === 'meta_title')) {
+    db.exec("ALTER TABLE purety_blog_posts ADD COLUMN meta_title TEXT");
+    console.log('[purety-db] added meta_title column to purety_blog_posts');
+  }
+  if (!bcols.some(c => c.name === 'meta_description')) {
+    db.exec("ALTER TABLE purety_blog_posts ADD COLUMN meta_description TEXT");
+    console.log('[purety-db] added meta_description column to purety_blog_posts');
+  }
+} catch(e) { console.error('[purety-db] blog meta migration failed:', e.message); }
+
 console.log('[purety-db] Database initialized at', DB_PATH);
 
 module.exports = db;

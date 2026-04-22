@@ -333,7 +333,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
     <!-- Gallery -->
     <div class="gallery">
       <div class="main-image-wrap" style="position:relative">
-        <img id="mainImage" src="" alt="" fetchpriority="high">
+        <img id="mainImage" src="" alt="" width="600" height="600" fetchpriority="high" decoding="async">
         <span class="placeholder" id="imgPlaceholder" style="display:none">&#9883;</span>
         <span id="imgCounter" style="display:none;position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-family:'Karla',sans-serif;padding:4px 10px;border-radius:0;letter-spacing:.5px">1 / 1</span>
       </div>
@@ -1088,7 +1088,10 @@ document.getElementById('closeMobileNav').addEventListener('click', function(){
         images.forEach(function(url, i){
           var img = document.createElement('img');
           img.src = url;
-          img.alt = p.name + ' image ' + (i+1);
+          img.width = 64; img.height = 64;
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.alt = (p && p.name ? p.name : 'Product') + ' image ' + (i+1);
           if(i === 0) img.className = 'active';
           img.addEventListener('click', function(){
             mainImg.src = url;
