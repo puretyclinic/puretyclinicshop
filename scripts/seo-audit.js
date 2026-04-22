@@ -53,13 +53,32 @@ async function audit(p, opts = {}) {
   if (opts.requireBreadcrumbNav) {
     if (!/aria-label="Breadcrumb"/i.test(r.body)) findings.push('missing visible breadcrumb nav');
   }
+  if (opts.checkImgAttrs) {
+    // Parse all <img> tags in static HTML (skip JS-string-built imgs inside <script>)
+    const noScripts = r.body.replace(/<script[\s\S]*?<\/script>/gi, '');
+    const imgs = noScripts.match(/<img\b[^>]*>/gi) || [];
+    let missingDim = 0, emptyAlt = 0, missingLazy = 0;
+    for (const tag of imgs) {
+      const isHero = /class="[^"]*hero-image[^"]*"|id="mainImage"|fetchpriority="high"|class="[^"]*header-icon[^"]*"/i.test(tag);
+      const hasW = /\swidth=/i.test(tag);
+      const hasH = /\sheight=/i.test(tag);
+      if (!hasW || !hasH) missingDim++;
+      const altMatch = tag.match(/\salt="([^"]*)"/i);
+      if (!altMatch || altMatch[1].trim() === '') emptyAlt++;
+      if (!isHero && !/loading="lazy"/i.test(tag) && !/fetchpriority=/i.test(tag)) missingLazy++;
+    }
+    if (missingDim > 0) findings.push(`${missingDim} <img> missing width/height`);
+    if (emptyAlt > 0) findings.push(`${emptyAlt} <img> with empty alt`);
+    if (missingLazy > 0) findings.push(`${missingLazy} non-hero <img> missing loading=lazy`);
+  }
   return { path: p, status: r.status, findings };
 }
 
 (async () => {
   console.log(`SEO audit against ${BASE}\n`);
   const checks = [];
-  checks.push(await audit('/', { requireJsonLd: ['Organization'], requireHero: true }));
+  checks.push(await audit('/', { requireJsonLd: ['Organization'], requireHero: true, checkImgAttrs: true }));
+  checks.push(await audit('/about.html', { checkImgAttrs: true, skip: ['canonical'] }));
   checks.push(await audit('/start-here.html'));
   checks.push(await audit('/practitioners.html'));
   checks.push(await audit('/bundles.html'));

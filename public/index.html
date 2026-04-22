@@ -243,7 +243,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 
 <!-- Header -->
 <header class="header">
-  <a href="/" class="header-logo"><img src="/images/purety-logo.png" alt="Purety" class="header-icon"><span class="logo-text"><h1>PURETY CLINIC SHOP</h1><span class="tagline">Dr. Dena &amp; Jonathan Birch &middot; Santa Barbara, California</span></span></a>
+  <a href="/" class="header-logo"><img src="/images/purety-logo.png" alt="Purety Clinic logo" class="header-icon" width="40" height="40" decoding="async"><span class="logo-text"><h1>PURETY CLINIC SHOP</h1><span class="tagline">Dr. Dena &amp; Jonathan Birch &middot; Santa Barbara, California</span></span></a>
   <nav class="nav">
     <a href="/">Home</a>
     <a href="/collections.html">Products</a>
@@ -425,7 +425,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 
 <!-- About / Story -->
 <section style="position:relative;background:#1a1a1a;padding:80px 24px;overflow:hidden">
-  <img src="/images/about-bg.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45" loading="lazy">
+  <img src="/images/about-bg.jpg" alt="Purety Clinic background" width="1600" height="900" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45" loading="lazy" decoding="async">
   <div style="position:relative;z-index:2;max-width:700px;margin:0 auto">
     <p style="font-family:'Domine',serif;font-size:clamp(17px,2.2vw,22px);color:#fff;line-height:1.8;margin-bottom:32px">Purety was founded by Dr. Dena and Dr. Jonathan Birch, clinicians with over 24 years of combined experience caring for patients. Our brand grew naturally out of our family medical practice in Santa Barbara, where we saw firsthand what real healing requires: trust, quality, and care that treats the whole person.</p>
     <p style="font-family:'Domine',serif;font-size:clamp(17px,2.2vw,22px);color:#fff;line-height:1.8;margin-bottom:32px">We were frustrated by the lack of truly clean, effective, and thoughtfully made products available to support our patients. We created Purety to fill that gap &mdash; offering herbs, supplements, and skincare products that are pure, clinically effective, and made with genuine respect for the body&rsquo;s natural ability to heal.</p>
@@ -445,10 +445,10 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 <!-- Family Photo Banner -->
 <section style="display:grid;grid-template-columns:1fr 1fr;gap:0;overflow:hidden">
   <div style="position:relative;overflow:hidden;max-height:500px">
-    <img src="https://puretyclinicshop.myshopify.com/cdn/shop/files/0974fee25bdbea382ad84219bf5a515b6352e606.jpg?v=1749923486&width=1200" alt="The Birch Family" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.parentElement.style.display='none'">
+    <img src="https://puretyclinicshop.myshopify.com/cdn/shop/files/0974fee25bdbea382ad84219bf5a515b6352e606.jpg?v=1749923486&width=1200" alt="The Birch Family — Dr. Dena and Jonathan Birch" width="1200" height="800" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" onerror="this.parentElement.style.display='none'">
   </div>
   <div style="position:relative;overflow:hidden;max-height:500px">
-    <img src="/images/testimonial-2.jpeg" alt="Healthy Living" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.parentElement.style.display='none'">
+    <img src="/images/testimonial-2.jpeg" alt="Healthy Living — Purety Clinic patient" width="800" height="800" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" onerror="this.parentElement.style.display='none'">
   </div>
 </section>
 
@@ -464,7 +464,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 </div>
 
 <div class="cart-toast" id="cartToast">
-  <img id="toastImg" src="" alt="">
+  <img id="toastImg" src="" alt="Added to cart" width="40" height="40" loading="lazy" decoding="async">
   <div class="toast-info">
     <div class="toast-title" id="toastTitle"></div>
     <div class="toast-sub" id="toastSub"></div>
@@ -476,7 +476,7 @@ button{cursor:pointer;border:none;background:none;font-family:inherit}
 <footer class="footer">
   <div class="footer-inner">
     <div class="about-col">
-      <img src="https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png?v=1665414764&width=250" alt="Purety Clinic" style="max-width:160px;margin-bottom:16px" loading="lazy" onerror="this.style.display='none'">
+      <img src="https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png?v=1665414764&width=250" alt="Purety Clinic" width="160" height="160" style="max-width:160px;margin-bottom:16px" loading="lazy" decoding="async" onerror="this.style.display='none'">
       <h4>Purety Clinic Shop</h4>
       <p>Doctor-formulated supplements, children's remedies, and diagnostic testing curated by Dr. Dena &amp; Jonathan Birch from their clinical practice in Santa Barbara, California.</p>
     </div>
@@ -566,7 +566,7 @@ function renderRow(containerId, products) {
     return '<div class="product-card">' +
       '<a class="card-link" href="/products/' + (p.slug || ('product.html?id=' + p.id)) + '">' +
         '<div class="img-wrap">' +
-          (img ? '<img src="'+img+'" alt="'+esc(p.name)+'" loading="lazy">' : '<div style="color:#ccc;font-size:13px">No image</div>') +
+          (img ? '<img src="'+img+'" alt="'+esc(p.name)+'" width="400" height="400" loading="lazy" decoding="async">' : '<div style="color:#ccc;font-size:13px">No image</div>') +
         '</div>' +
         '<div class="name">'+esc(p.name)+'</div>' +
         '<div class="price">$'+Number(p.price).toFixed(2)+'</div>' +
@@ -644,7 +644,7 @@ function renderCart() {
   items.innerHTML = cart.map((item, i) => {
     total += (item.price || 0) * (item.qty || 1);
     return '<div class="cart-item">' +
-      '<img src="'+(item.image||'')+'" alt="" onerror="this.style.background=\'var(--cream)\'">' +
+      '<img src="'+(item.image||'')+'" alt="'+esc(item.name||'Recently viewed product')+'" width="80" height="80" loading="lazy" decoding="async" onerror="this.style.background=\'var(--cream)\'">' +
       '<div class="info">' +
         '<div class="ci-name">'+esc(item.name)+'</div>' +
         '<div class="ci-price">$'+Number(item.price).toFixed(2)+'</div>' +
