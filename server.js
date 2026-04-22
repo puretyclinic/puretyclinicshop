@@ -232,11 +232,12 @@ app.get('/collections/:slug', (req, res) => {
     const ogImg = (products.find(p => p.image_urls && p.image_urls.split(',')[0]) || {}).image_urls || '';
     const ogImgUrl = ogImg ? ogImg.split(',')[0] : 'https://puretyclinicshop.myshopify.com/cdn/shop/files/logocolour.png?v=1665414764&width=1200';
     html = html.replace('<title>Collections — Purety Clinic Shop</title>', `<title>${safeCat} — Purety Clinic Shop</title>`);
-    html = html.replace('<link rel="canonical" href="https://puretyclinicshop.com/collections.html">', '');
-    html = html.replace(/<meta name="description" content="Browse diagnostic[^"]*">/, '');
-    html = html.replace(/<meta property="og:url" content="https:\/\/purety\.cash\.bot\/collections\.html">/, '');
-    html = html.replace(/<meta property="og:title" content="Collections[^"]*">/, '');
-    html = html.replace(/<meta property="og:description" content="Browse health[^"]*">/, '');
+    // Strip ALL legacy canonical / OG / Twitter / description meta tags so we
+    // can inject category-specific ones without producing duplicates.
+    html = html.replace(/<link\s+rel="canonical"[^>]*>/gi, '');
+    html = html.replace(/<meta\s+name="description"[^>]*>/gi, '');
+    html = html.replace(/<meta\s+property="og:[^"]+"[^>]*>/gi, '');
+    html = html.replace(/<meta\s+name="twitter:[^"]+"[^>]*>/gi, '');
     const desc = `Shop ${safeCat} products from Purety Clinic. ${count} doctor-curated items, doctor-formulated supplements and clinical-grade picks from Dr. Dena and Jonathan Birch. Ships fast from the U.S.`;
     const metaTags = `\n<link rel="canonical" href="${canonical}">\n<meta name="description" content="${desc}">\n<meta property="og:title" content="${safeCat} — Purety Clinic">\n<meta property="og:description" content="${desc}">\n<meta property="og:type" content="website">\n<meta property="og:url" content="${canonical}">\n<meta property="og:image" content="${escAttr(ogImgUrl)}">\n<meta property="og:site_name" content="Purety Clinic Shop">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${safeCat} — Purety Clinic">\n<meta name="twitter:description" content="${desc}">\n<meta name="twitter:image" content="${escAttr(ogImgUrl)}">\n`;
     // CollectionPage + ItemList + BreadcrumbList JSON-LD
